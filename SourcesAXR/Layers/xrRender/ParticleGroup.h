@@ -2,7 +2,9 @@
 #ifndef ParticleGroupH
 #define ParticleGroupH
 
+#ifndef XR_SDK_PARTICLES
 #include "../xrRender/dxParticleCustom.h"
+#endif
 
 namespace PS
 {
@@ -31,13 +33,13 @@ namespace PS
 			float			m_Time0;
 			float			m_Time1;
 							SEffect				(){m_Flags.zero();/*set(flEnabled)*/m_Time0=0;m_Time1=0;}
-#ifdef _EDITOR
+#if defined(_EDITOR) || defined(XR_SDK_PARTICLES)
             BOOL			Equal				(const SEffect&);
 #endif
 		};
 		DEFINE_VECTOR(SEffect*,EffectVec,EffectIt);
 		EffectVec			m_Effects;
-#ifdef _EDITOR
+#if defined(_EDITOR) || defined(XR_SDK_PARTICLES)
 // change Equal if variables changed 
 		void __stdcall  	OnEffectsEditClick	(ButtonValue* sender, bool& bDataModified, bool& bSafe);
 		void __stdcall  	OnEffectTypeChange	(PropValue* sender);
@@ -59,11 +61,12 @@ namespace PS
 		void 				Save2		  	(CInifile& ini);
 		BOOL 				Load2		 	(CInifile& ini);
 
-#ifdef _EDITOR
+#if defined(_EDITOR) || defined(XR_SDK_PARTICLES)
         void				Clone			(CPGDef* source);
 #endif
 	};
 
+#ifndef XR_SDK_PARTICLES
 	class ECORE_API CParticleGroup: public dxParticleCustom
 	{
 		const CPGDef*		m_Def;
@@ -91,9 +94,9 @@ namespace PS
             void			OnDeviceCreate	();
             void			OnDeviceDestroy	();
 
-            void			StartRelatedChild	(CParticleEffect* emitter, LPCSTR eff_name, PAPI::Particle& m);
+            void			StartRelatedChild	(CParticleEffect* emitter, CParticleEffect* C, PAPI::Particle& m);
             void			StopRelatedChild	(u32 idx);
-            void			StartFreeChild		(CParticleEffect* emitter, LPCSTR eff_name, PAPI::Particle& m);
+            void			StartFreeChild		(CParticleEffect* emitter, CParticleEffect* C, PAPI::Particle& m);
 
             void 			UpdateParent	(const Fmatrix& m, const Fvector& velocity, BOOL bXFORM);
             void			OnFrame			(u32 u_dt, const CPGDef::SEffect& def, Fbox& box, bool& bPlaying);
@@ -123,6 +126,7 @@ namespace PS
 
 		virtual void		UpdateParent	(const Fmatrix& m, const Fvector& velocity, BOOL bXFORM);
 
+        virtual CParticleEffect* CreateEffect(LPCSTR Name);
 		BOOL				Compile			(CPGDef* def);
 
 		const CPGDef*		GetDefinition	(){return m_Def;}
@@ -141,6 +145,7 @@ namespace PS
         virtual u32 		ParticlesCount	();
 	};
 
+#endif
 }
 //----------------------------------------------------
 #define PGD_VERSION				0x0003

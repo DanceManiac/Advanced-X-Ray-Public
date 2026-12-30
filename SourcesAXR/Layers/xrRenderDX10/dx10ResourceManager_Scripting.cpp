@@ -94,7 +94,16 @@ public:
 	adopt_compiler&			_o_emissive		(bool	E)								{	C->SH->flags.bEmissive=E;					return	*this;		}
 	adopt_compiler&			_o_distort		(bool	E)								{	C->SH->flags.bDistort=E;					return	*this;		}
 	adopt_compiler&			_o_wmark		(bool	E)								{	C->SH->flags.bWmark=E;						return	*this;		}
-	adopt_compiler&			_pass			(LPCSTR	vs,		LPCSTR ps)				{	TryEndPass();	C->r_Pass(vs,ps,true);		return	*this;		}
+	adopt_compiler& _pass(LPCSTR vs, LPCSTR ps)
+	{
+		TryEndPass();
+		// Level Editor supplies FVF::LIT. Compiled levels use v_static instead.
+		// Keep the Lua pass, including its blend mode and texture bindings.
+		if (C->bEditor && !stricmp(vs, "wmark"))
+			vs = "effects_wallmark";
+		C->r_Pass(vs, ps, true);
+		return *this;
+	}
 	adopt_compiler&			_passgs			(LPCSTR	vs,		LPCSTR	gs,		LPCSTR ps){	TryEndPass();	C->r_Pass(vs,gs,ps,true);	return	*this;		}
 	adopt_compiler&			_fog			(bool	_fog)							{	C->PassSET_LightFog	(FALSE,_fog);			return	*this;		}
 	adopt_compiler&			_ZB				(bool	_test,	bool _write)			{	C->PassSET_ZB		(_test,_write);			return	*this;		}
@@ -330,7 +339,7 @@ BOOL	CResourceManager::_lua_HasShader	(LPCSTR s_shader)
 #endif
 }
 
-Shader*	CResourceManager::_lua_Create		(LPCSTR d_shader, LPCSTR s_textures)
+Shader*	CResourceManager::_lua_Create		(LPCSTR d_shader, LPCSTR s_textures, bool EditorLIT)
 {
 	CBlender_Compile	C;
 	Shader				S;
@@ -343,7 +352,7 @@ Shader*	CResourceManager::_lua_Create		(LPCSTR d_shader, LPCSTR s_textures)
 
 	// Access to template
 	C.BT				= NULL;
-	C.bEditor			= FALSE;
+	C.bEditor = EditorLIT;
 	C.bDetail			= FALSE;
 
 	// Prepare

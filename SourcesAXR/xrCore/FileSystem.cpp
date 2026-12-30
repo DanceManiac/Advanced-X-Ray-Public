@@ -8,6 +8,7 @@
 #include "cderr.h"
 #include "commdlg.h"
 #include "vfw.h"
+#include "FileDialogFilter.h"
 
 EFS_Utils*	xr_EFS	= NULL;
 //----------------------------------------------------
@@ -67,50 +68,6 @@ xr_string	EFS_Utils::ChangeFileExt(const xr_string& src, LPCSTR ext)
 }
 
 //----------------------------------------------------
-void MakeFilter(string1024& dest, LPCSTR info, LPCSTR ext)
-{
-    std::string res;
-
-    if (ext)
-    {
-    	res += info;
-		res	+= "(";
-		res	+= ext;
-		res	+= ")|";
-		res	+= ext;
-		res	+= "|";
-        int icnt		= _GetItemCount(ext,';');
-        if(icnt>1)
-        {
-        for(int idx=0; idx<icnt; ++idx)
-        {
-          string64		buf;
-          _GetItem		(ext, idx, buf, ';');
-    
-          res += info;
-          res += "(";
-          res += buf;
-          res += ")|";
-          res += buf;
-          res += "|";
-        }
-      }
-    	res += "|";
-	}else
-    {
-    	res = "All files(*.*)|*.*||";
-    }
-    xr_strcpy(dest, res.c_str());
-    
-    for(u32 i=0; i<res.size(); ++i)           
-    {
-    	if(res[i]=='|')
-        	dest[i]='\0';
-    }
-  
-
-}
-
 //------------------------------------------------------------------------------
 // start_flt_ext = -1-all 0..n-indices
 //------------------------------------------------------------------------------
@@ -126,9 +83,8 @@ bool EFS_Utils::GetOpenNameInternal( LPCSTR initial,  LPSTR buffer, int sz_buf, 
 {
 	VERIFY				(buffer&&(sz_buf>0));
 	FS_Path& P			= *FS.get_path(initial);
-	string1024 			flt;
-	MakeFilter			(flt,P.m_FilterCaption?P.m_FilterCaption:"",P.m_DefExt);
-
+	std::string Filter, Extension;
+	const DWORD FilterIndex = MakeFilter(Filter, Extension, P.m_FilterCaption, P.m_DefExt, start_flt_ext);
 	OPENFILENAME 		ofn;
 	Memory.mem_fill		( &ofn, 0, sizeof(ofn) );
 
@@ -148,11 +104,11 @@ bool EFS_Utils::GetOpenNameInternal( LPCSTR initial,  LPSTR buffer, int sz_buf, 
     }
     ofn.lStructSize		= sizeof(OPENFILENAME);
 	ofn.hwndOwner 		= GetForegroundWindow();
-	ofn.lpstrDefExt 	= P.m_DefExt;
+	ofn.lpstrDefExt 	= Extension.empty() ? nullptr : Extension.c_str();
 	ofn.lpstrFile 		= buffer;
 	ofn.nMaxFile 		= sz_buf;
-	ofn.lpstrFilter 	= flt;
-	ofn.nFilterIndex 	= start_flt_ext+2;
+	ofn.lpstrFilter 	= Filter.c_str();
+	ofn.nFilterIndex 	= FilterIndex;
     ofn.lpstrTitle              = "Open a File";
     string512 path; 
 	xr_strcpy				(path,(offset&&offset[0])?offset:P.m_Path);
@@ -187,32 +143,13 @@ bool EFS_Utils::GetOpenNameInternal( LPCSTR initial,  LPSTR buffer, int sz_buf, 
             break;
         }
 	}
-    if (bRes && bMulti)
+    if (bRes && bMulti && !ExpandFileSelection(buffer, sz_buf, ofn.nFileOffset))
     {
-    	Log				("buff=",buffer);
-		int cnt			= _GetItemCount(buffer,0x0);
-        if (cnt>1)
-        {
-            char 		dir	  [255*255];
-            char 		buf	  [255*255];
-            char 		fns	  [255*255];
-
-            xr_strcpy		(dir, buffer);
-            xr_strcpy		(fns, dir);
-            xr_strcat		(fns, "\\");
-            xr_strcat		(fns, _GetItem	(buffer,1,buf,0x0));
-
-            for (int i=2; i<cnt; i++)
-            {
-                xr_strcat	(fns,",");
-                xr_strcat	(fns,dir);
-                xr_strcat	(fns,"\\");
-                xr_strcat	(fns,_GetItem(buffer,i,buf,0x0));
-            }
-            xr_strcpy		(buffer, sz_buf, fns);
-        }
+        Log("File selection exceeds EFS path list capacity.");
+        return false;
     }
-    strlwr				(buffer);
+    if (bRes)
+        strlwr(buffer);
     return 				bRes;
 }
 
@@ -222,17 +159,8 @@ bool EFS_Utils::GetSaveName( LPCSTR initial, string_path& buffer, LPCSTR offset,
 //	unsigned int	dwWindowsMajorVersion =  (DWORD)(LOBYTE(LOWORD(dwVersion)));
 
 	FS_Path& P			= *FS.get_path(initial);
-	string1024 			flt;
-
-    LPCSTR def_ext 		= P.m_DefExt;
-    if ( false )//&& dwWindowsMajorVersion == 6 )
-    {
-        if(strstr(P.m_DefExt, "*."))
-            def_ext = strstr(P.m_DefExt, "*.")+2;
-    }
-
-    
-	MakeFilter(flt,P.m_FilterCaption?P.m_FilterCaption:"",def_ext);
+	std::string Filter, Extension;
+	const DWORD FilterIndex = MakeFilter(Filter, Extension, P.m_FilterCaption, P.m_DefExt, start_flt_ext);
 	OPENFILENAME ofn;
 	Memory.mem_fill		( &ofn, 0, sizeof(ofn) );
     if (xr_strlen(buffer)){ 
@@ -243,12 +171,12 @@ bool EFS_Utils::GetSaveName( LPCSTR initial, string_path& buffer, LPCSTR offset,
         }
     }
 	ofn.hwndOwner 		= GetForegroundWindow();
-	ofn.lpstrDefExt 	= def_ext;
+	ofn.lpstrDefExt 	= Extension.empty() ? nullptr : Extension.c_str();
 	ofn.lpstrFile 		= buffer;
-	ofn.lpstrFilter 	= flt;
+	ofn.lpstrFilter 	= Filter.c_str();
 	ofn.lStructSize 	= sizeof(ofn);
 	ofn.nMaxFile 		= sizeof(buffer);
-	ofn.nFilterIndex 	= start_flt_ext+2;
+	ofn.nFilterIndex 	= FilterIndex;
     ofn.lpstrTitle      = "Save a File";
     string512 path; xr_strcpy(path,(offset&&offset[0])?offset:P.m_Path);
 	ofn.lpstrInitialDir = path;
@@ -270,7 +198,8 @@ bool EFS_Utils::GetSaveName( LPCSTR initial, string_path& buffer, LPCSTR offset,
         case FNERR_BUFFERTOOSMALL: 	Log("Too many file selected."); break;
         }
 	}
-    strlwr(buffer);
+    if (bRes)
+        strlwr(buffer);
 	return bRes;
 }
 //----------------------------------------------------

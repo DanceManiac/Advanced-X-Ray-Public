@@ -14,6 +14,7 @@ public:
 
 	float					fTimeTotal{};
 	u32						dwBytesTotal{};
+	u64                     SDKRevision{};
 
 	WAVEFORMATEX			m_wformat{}; //= SoundRender->wfm;
 

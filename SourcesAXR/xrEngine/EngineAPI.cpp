@@ -3,6 +3,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
+#include "SDKMode.h"
 #include "EngineAPI.h"
 #include "../xrcdb/xrXRC.h"
 #include "../Layers/xrAPI/xrGameManager.h"
@@ -48,6 +49,12 @@ ENGINE_API bool is_enough_address_space_available	()
 
 void CEngineAPI::InitializeRenderer()
 {
+	if (IsSDKMode())
+	{
+		psDeviceFlags.set(rsR1, FALSE);
+		psDeviceFlags.set(rsR2, FALSE);
+		psDeviceFlags.set(rsR4, TRUE);
+	}
 	// If we failed to load render,
 	// then try to fallback to lower one.
 
@@ -60,7 +67,8 @@ void CEngineAPI::InitializeRenderer()
 		{
 			// try to load R1
 			Msg			("! ...Failed - incompatible hardware/pre-Vista OS.");
-			psDeviceFlags.set(rsR2, true);
+			if (!IsSDKMode())
+				psDeviceFlags.set(rsR2, true);
 		}
 		else
 			g_current_renderer = 4;
@@ -104,7 +112,7 @@ void CEngineAPI::Initialize(void)
 	// render
 	InitializeRenderer();
 
-	if (0 == hRender && vid_quality_token[0].id != -1)
+	if (!IsSDKMode() && 0 == hRender && vid_quality_token[0].id != -1)
 	{
 		// if engine failed to load renderer
 		// but there is at least one available
@@ -193,26 +201,29 @@ void CEngineAPI::CreateRendererList()
 
 	xr_vector<xr_token> modes;
 
-	// try to initialize R1
-	Log("Loading DLL:", r1_name);
-	hRender = LoadLibrary(r1_name);
-	if (hRender)
+	if (!IsSDKMode())
 	{
-		modes.emplace_back(xr_token("renderer_r1", 0));
-		FreeLibrary(hRender);
-	}
+		// try to initialize R1
+		Log("Loading DLL:", r1_name);
+		hRender = LoadLibrary(r1_name);
+		if (hRender)
+		{
+			modes.emplace_back(xr_token("renderer_r1", 0));
+			FreeLibrary(hRender);
+		}
 
-	// try to initialize R2
-	Log("Loading DLL:", r2_name);
-	hRender = LoadLibrary(r2_name);
-	if (hRender)
-	{
-		modes.push_back(xr_token("renderer_r2a", 1));
-		modes.emplace_back(xr_token("renderer_r2", 2));
-		SupportsAdvancedRendering *test_rendering = (SupportsAdvancedRendering*)GetProcAddress(hRender, "SupportsAdvancedRendering");
-		if (test_rendering && test_rendering())
-			modes.emplace_back(xr_token("renderer_r2.5", 3));
-		FreeLibrary(hRender);
+		// try to initialize R2
+		Log("Loading DLL:", r2_name);
+		hRender = LoadLibrary(r2_name);
+		if (hRender)
+		{
+			modes.push_back(xr_token("renderer_r2a", 1));
+			modes.emplace_back(xr_token("renderer_r2", 2));
+			SupportsAdvancedRendering *test_rendering = (SupportsAdvancedRendering*)GetProcAddress(hRender, "SupportsAdvancedRendering");
+			if (test_rendering && test_rendering())
+				modes.emplace_back(xr_token("renderer_r2.5", 3));
+			FreeLibrary(hRender);
+		}
 	}
 
 	// try to initialize R4

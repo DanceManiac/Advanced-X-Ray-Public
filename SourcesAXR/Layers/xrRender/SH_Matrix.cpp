@@ -1,6 +1,8 @@
 #include "stdafx.h"
 #pragma hdrstop
 
+#ifndef XR_SDK_SHADER_LIBRARY
+
 void CMatrix::Calculate()
 {
 	if (dwFrame==RDEVICE.dwFrame)	return;
@@ -62,6 +64,8 @@ void CMatrix::Calculate()
 			return;
 	}
 }
+
+#endif
 
 void CMatrix::Load(	IReader* fs )
 {

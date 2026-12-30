@@ -9,6 +9,10 @@
 #pragma once
 
 #if !defined(AI_COMPILER) && !defined(PRIQUEL)
+#	include "../xrEngine/SDKPlayPaths.h"
+#endif
+
+#if !defined(AI_COMPILER) && !defined(PRIQUEL)
 IC CGameGraph::CGameGraph											()
 #else // !defined(AI_COMPILER) && !defined(PRIQUEL)
 #	ifdef AI_COMPILER
@@ -19,14 +23,25 @@ IC CGameGraph::CGameGraph											()
 {
 #if !defined(AI_COMPILER) && !defined(PRIQUEL)
 	string_path						file_name;
-	FS.update_path					(file_name,"$game_data$",GRAPH_NAME);
+	FS.update_path					(file_name,SDKGameGraphAlias(),GRAPH_NAME);
 #endif // !defined(AI_COMPILER) && !defined(PRIQUEL)
 
 	m_reader						= FS.r_open(file_name);
 	VERIFY							(m_reader);
 	m_header.load					(m_reader);
 	R_ASSERT2						(header().version() == XRAI_CURRENT_VERSION,"Graph version mismatch!");
-	m_nodes							= (CVertex*)m_reader->pointer();
+#if !defined(AI_COMPILER) && !defined(PRIQUEL)
+	if (FS.path_exist("$sdk_play_graph$"))
+	{
+		// The editor may rebuild this file between play sessions.
+		SDKGraphData.resize(m_reader->elapsed());
+		m_reader->r(SDKGraphData.data(), (int)SDKGraphData.size());
+		m_nodes = reinterpret_cast<CVertex*>(SDKGraphData.data());
+		FS.r_close(m_reader);
+	}
+	else
+#endif
+		m_nodes							= (CVertex*)m_reader->pointer();
 	m_current_level_some_vertex_id	= _GRAPH_ID(-1);
 	m_enabled.assign				(header().vertex_count(),true);
 #ifdef PRIQUEL
@@ -61,7 +76,8 @@ IC CGameGraph::~CGameGraph											()
 #endif // PRIQUEL
 
 #if defined(AI_COMPILER) || !defined(PRIQUEL)
-	FS.r_close					(m_reader);
+	if (m_reader)
+		FS.r_close					(m_reader);
 #endif // defined(AI_COMPILER) || !defined(PRIQUEL)
 }
 

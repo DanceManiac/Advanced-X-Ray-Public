@@ -55,8 +55,10 @@ light::~light	()
 	for (u32 it = 0; it < RImplementation.Lights_LastFrame.size(); it++)
 	{
 		if (RImplementation.Lights_LastFrame[it] == this)
-			RImplementation.Lights_LastFrame[it]->svis.resetoccq();
-		RImplementation.Lights_LastFrame[it] = 0;
+		{
+			svis.resetoccq();
+			RImplementation.Lights_LastFrame[it] = nullptr;
+		}
 	}
 
 	if (vis.pending)

@@ -4,6 +4,14 @@
 
 #include "motion.h"
 
+// A level-local motion has the same precedence in the game and the SDK.
+inline bool FindObjectMotionFile(string_path& Path, LPCSTR Name)
+{
+	return FS.exist(Path, "$level$", Name) ||
+		(FS.path_exist("$sdk_anims$") && FS.exist(Path, "$sdk_anims$", Name)) ||
+		FS.exist(Path, "$game_anims$", Name);
+}
+
 // refs
 class ENGINE_API CObjectAnimator
 {

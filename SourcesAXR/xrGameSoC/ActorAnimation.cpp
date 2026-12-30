@@ -445,9 +445,11 @@ void CActor::g_SetAnimation( u32 mstate_rl )
 	{
 	if (_i)
 		{
-			if (H) {
-				VERIFY(H->animation_slot() <= _total_anim_slots_);
-				STorsoWpn* TW = &ST->m_torso[H->animation_slot() - 1];
+			// Inventory-only devices can be active without a third-person animation slot.
+			const u32 AnimationSlot = H ? H->animation_slot() : 0;
+			if (AnimationSlot > 0 && AnimationSlot <= _total_anim_slots_)
+			{
+				STorsoWpn* TW = &ST->m_torso[AnimationSlot - 1];
 				if (!b_DropActivated && !fis_zero(f_DropPower)) {
 					M_torso = TW->drop;
 					if (!M_torso)

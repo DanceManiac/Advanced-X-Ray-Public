@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="Current" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Mixed|x64">
+      <Configuration>Mixed</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{EF9FBD72-AFE2-4BC0-BB54-309A8342098A}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <ProjectName>xrLC</ProjectName>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <OutDir>$(MSBuildThisFileDirectory)..\..\..\OutputDirectory\Binaries\$(Configuration)\</OutDir>
+    <IntDir>$(MSBuildThisFileDirectory)..\..\..\OutputDirectory\Intermediate\$(Configuration)\SDK\xrLC\</IntDir>
+    <D3DXPath>$(MSBuildThisFileDirectory)..\..\packages\Microsoft.DXSDK.D3DX.9.29.952.8\build\native</D3DXPath>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <ExceptionHandling Condition="'$(Configuration)'=='Release'">false</ExceptionHandling>
+      <ExceptionHandling Condition="'$(Configuration)'!='Release'">Sync</ExceptionHandling>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)..\xrLCLight;$(D3DXPath)\include;$(MSBuildThisFileDirectory)..\..\..\SDK\include;$(MSBuildThisFileDirectory)..\..\3rd party\tracy\public;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>WIN32;_WINDOWS;_SECURE_SCL=0;STRICT;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(Configuration)'=='Release'">NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(Configuration)'=='Mixed'">MIXED;DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(Configuration)'=='Debug'">DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+    </ClCompile>
+    <Link>
+      <ImportLibrary>$(MSBuildThisFileDirectory)..\..\..\OutputDirectory\Libraries\$(Configuration)\$(TargetName).lib</ImportLibrary>
+      <SubSystem>Windows</SubSystem>
+      <AdditionalLibraryDirectories>$(D3DXPath)\release\lib\x64;$(MSBuildThisFileDirectory)..\..\..\OutputDirectory\Libraries\$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>xrCore.lib;xrCDB.lib;xrLCLight.lib;comctl32.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="Build.cpp" />
+    <ClCompile Include="Build_Load.cpp" />
+    <ClCompile Include="../Public/cl_log.cpp" />
+    <ClCompile Include="NV_Library\NvTriStrip.cpp" />
+    <ClCompile Include="NV_Library\NvTriStripObjects.cpp" />
+    <ClCompile Include="NV_Library\VertexCache.cpp" />
+    <ClCompile Include="OGF_CalculateTB.cpp" />
+    <ClCompile Include="OGF_Face.cpp" />
+    <ClCompile Include="OGF_Face_Save.cpp" />
+    <ClCompile Include="OGF_Face_Sphere.cpp" />
+    <ClCompile Include="OGF_Face_Stripify.cpp" />
+    <ClCompile Include="OGF_RemoveIsolatedVerts.cpp" />
+    <ClCompile Include="Sector.cpp" />
+    <ClCompile Include="StdAfx.cpp" />
+    <ClCompile Include="xrBuildCForm.cpp" />
+    <ClCompile Include="xrBuildRapidModel.cpp" />
+    <ClCompile Include="xrCalcNormals.cpp" />
+    <ClCompile Include="xrFlex2OGF.cpp" />
+    <ClCompile Include="xrLC.cpp" />
+    <ClCompile Include="xrLight.cpp" />
+    <ClCompile Include="xrMU_Model_Calc_ogf.cpp" />
+    <ClCompile Include="xrMU_Model_export_geometry.cpp" />
+    <ClCompile Include="xrMU_Model_export_OGF.cpp" />
+    <ClCompile Include="xrOptimizeCFORM_qslim.cpp" />
+    <ClCompile Include="xrPhase_AdaptiveHT.cpp" />
+    <ClCompile Include="xrPhase_AdaptiveHT_qslim.cpp" />
+    <ClCompile Include="xrPhase_GI.cpp" />
+    <ClCompile Include="xrPhase_MergeGeometry.cpp" />
+    <ClCompile Include="xrPhase_MergeLM.cpp" />
+    <ClCompile Include="xrPhase_MergeLM_Surface.cpp" />
+    <ClCompile Include="xrPhase_ResolveMaterials.cpp" />
+    <ClCompile Include="xrPhase_Subdivide.cpp" />
+    <ClCompile Include="xrPhase_TangentBasis.cpp" />
+    <ClCompile Include="xrPhase_UVmap.cpp" />
+    <ClCompile Include="xrPreOptimize.cpp" />
+    <ClCompile Include="xrSaveLights.cpp" />
+    <ClCompile Include="xrSaveOGF.cpp" />
+    <ClCompile Include="xrSectors.cpp" />
+    <ClCompile Include="xrT_Junction.cpp" />
+    <ClInclude Include="ArbitraryList.h" />
+    <ClInclude Include="Build.h" />
+    <ClInclude Include="b_globals.h" />
+    <ClInclude Include="../Public/cl_log.h" />
+    <ClInclude Include="defines.h" />
+    <ClInclude Include="ELight_def.h" />
+    <ClInclude Include="MeshMenderLayerOGF.h" />
+    <ClInclude Include="MeshMenderLayerOrdinaryStatic.h" />
+    <ClInclude Include="NV_Library\NvTriStrip.h" />
+    <ClInclude Include="NV_Library\NvTriStripObjects.h" />
+    <ClInclude Include="NV_Library\VertexCache.h" />
+    <ClInclude Include="OGF_Face.h" />
+    <ClInclude Include="progmesh.h" />
+    <ClInclude Include="Sector.h" />
+    <ClInclude Include="StdAfx.h" />
+    <ClInclude Include="std_classes.h" />
+    <ClInclude Include="vbm.h" />
+    <ClInclude Include="xrGameMaterials.h" />
+    <ClInclude Include="xrHemisphere.h" />
+    <ClInclude Include="xrOcclusion.h" />
+    <ClInclude Include="xrPhase_MergeLM_Rect.h" />
+    <ClInclude Include="xrSpherical.h" />
+    <ClInclude Include="_rect.h" />
+    <ClInclude Include="BuildFormat.h" />
+    <ClCompile Include="../FreeMagic/MgcCont3DMinSphere.cpp" />
+    <ClCompile Include="../FreeMagic/MgcMath.cpp" />
+    <ClCompile Include="../FreeMagic/MgcVector3.cpp" />
+    <ClCompile Include="../xrETools/PropSlimTools.cpp" />
+    <ClCompile Include="../xrETools/object.cpp" />
+    <ClCompile Include="../xrETools/object_sliding.cpp" />
+    <ClCompile Include="../Public/NVMeshMenderTwo.cpp" />
+    <ClCompile Include="../xrQSlim/mat2.cpp" />
+    <ClCompile Include="../xrQSlim/mat3.cpp" />
+    <ClCompile Include="../xrQSlim/mat4.cpp" />
+    <ClCompile Include="../xrQSlim/mixmops.cpp" />
+    <ClCompile Include="../xrQSlim/MxBlockModel.cpp" />
+    <ClCompile Include="../xrQSlim/MxGeom3D.cpp" />
+    <ClCompile Include="../xrQSlim/MxHeap.cpp" />
+    <ClCompile Include="../xrQSlim/MxMatrix.cpp" />
+    <ClCompile Include="../xrQSlim/MxQMetric.cpp" />
+    <ClCompile Include="../xrQSlim/MxQMetric3.cpp" />
+    <ClCompile Include="../xrQSlim/MxQSlim.cpp" />
+    <ClCompile Include="../xrQSlim/MxStdModel.cpp" />
+    <ClCompile Include="../xrQSlim/MxStdSlim.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\xrCore\xrCore.vcxproj">
+      <Project>{A0F7D1FB-59A7-4717-A7E4-96F37E91998E}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\xrCDB\xrCDB.vcxproj">
+      <Project>{A19B1DF2-82EC-4364-8BDF-85D13A1C89B5}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\xrLCLight\xrLCLight.vcxproj">
+      <Project>{1A5D923F-BF5C-4E9A-9DE9-D17EDBBB4C01}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

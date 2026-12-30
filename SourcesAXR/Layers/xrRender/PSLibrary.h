@@ -25,11 +25,26 @@ public:
 #endif
 
 public:
+#ifdef XR_SDK_PARTICLES
+private:
+    xr_set<xr_string> TextFiles;
+    xr_string TextRoot;
+public:
+	bool ReadLibrary(IReader& Stream);
+	void WriteLibrary(IWriter& Stream);
+	CPSLibrary(const CPSLibrary&) = delete;
+	CPSLibrary& operator=(const CPSLibrary&) = delete;
+#endif
     bool 				Load			(LPCSTR nm);
     bool				Save			(LPCSTR nm);
     
+#ifdef XR_SDK_PARTICLES
+    bool Load2(LPCSTR Path = "$game_particles$");
+    bool Save2(LPCSTR Path = "$game_particles$");
+#else
 	bool				Load2			();
 	bool				Save2			();
+#endif
 public:
 						CPSLibrary		(){;}
     		 			~CPSLibrary		(){;}

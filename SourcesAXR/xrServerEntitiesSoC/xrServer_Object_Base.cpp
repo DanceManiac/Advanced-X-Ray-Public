@@ -199,7 +199,8 @@ void CSE_Abstract::Spawn_Write				(NET_Packet	&tNetPacket, BOOL bLocal)
 		tNetPacket.w			(&*client_data.begin(),client_data_size);
 	}
 
-	tNetPacket.w				(&m_tSpawnID,	sizeof(m_tSpawnID));
+	static_assert(sizeof(m_tSpawnID) == sizeof(u16), "Unexpected SoC spawn ID");
+	tNetPacket.w_u16			(m_tSpawnID);
 //	tNetPacket.w_float			(m_spawn_probability);
 //	tNetPacket.w_u32			(m_spawn_flags.get());
 //	tNetPacket.w_stringZ		(m_spawn_control);
@@ -274,7 +275,7 @@ BOOL CSE_Abstract::Spawn_Read				(NET_Packet	&tNetPacket)
 		client_data.clear		();
 
 	if (m_wVersion > 79)
-		tNetPacket.r			(&m_tSpawnID,	sizeof(m_tSpawnID));
+		tNetPacket.r_u16		(m_tSpawnID);
 
 	if (m_wVersion < 112) {
 		if (m_wVersion > 82)
@@ -298,7 +299,7 @@ BOOL CSE_Abstract::Spawn_Read				(NET_Packet	&tNetPacket)
 
 	u16							size;
 	tNetPacket.r_u16			(size);	// size
-	R_ASSERT3					((m_tClassID == CLSID_SPECTATOR) || (size > sizeof(size)),"cannot read object, which is not successfully saved :(",name_replace());
+	R_ASSERT3					((m_tClassID == CLSID_SPECTATOR) || (size > sizeof(size)) || tNetPacket.inistream,"cannot read object, which is not successfully saved :(",name_replace());
 	STATE_Read					(tNetPacket,size);
 	return						TRUE;
 }

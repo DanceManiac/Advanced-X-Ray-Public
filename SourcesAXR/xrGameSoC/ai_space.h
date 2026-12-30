@@ -9,6 +9,7 @@
 #pragma once
 
 class CGameGraph;
+struct xrGUID;
 class CGameLevelCrossTable;
 class CLevelGraph;
 class CGraphEngine;
@@ -46,6 +47,9 @@ private:
 			void						patrol_path_storage		(IReader &stream);
 			void						set_alife				(CALifeSimulator *alife_simulator);
 
+#ifndef PRIQUEL
+			void						PrepareSDKGameGraph(const xrGUID& SpawnGraph);
+#endif
 #ifdef PRIQUEL
 private:
 			void						game_graph				(CGameGraph *game_graph);

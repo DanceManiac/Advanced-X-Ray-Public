@@ -1,4 +1,5 @@
 #include "pch_script.h"
+#include "../xrEngine/SDKMode.h"
 #include "gamepersistent.h"
 #include "../xrEngine/fmesh.h"
 #include "../xrEngine/xr_ioconsole.h"
@@ -80,7 +81,8 @@ CGamePersistent::CGamePersistent(void)
 	m_pUI_core					= NULL;
 	m_pMainMenu					= NULL;
 	m_intro						= NULL;
-	m_intro_event.bind			(this, &CGamePersistent::start_logo_intro);
+	if (!IsSDKMode())
+		m_intro_event.bind			(this, &CGamePersistent::start_logo_intro);
 #ifdef DEBUG
 	m_frame_counter				= 0;
 	m_last_stats_frame			= u32(-2);
@@ -175,11 +177,12 @@ void CGamePersistent::OnAppEnd	()
 		m_pMainMenu->Activate(false);
 
 	xr_delete					(m_pMainMenu);
-	xr_delete					(m_pUI_core);
 
 	__super::OnAppEnd			();
 
 	clean_game_globals			();
+	// Pooled HUD windows unregister from the UI debugger during destruction.
+	xr_delete					(m_pUI_core);
 
 	GMLib.Unload				();
 
@@ -448,7 +451,7 @@ bool allow_intro ()
 
 bool allow_game_intro()
 {
-	return !strstr(Core.Params, "-nogameintro");
+	return !IsSDKMode() && !strstr(Core.Params, "-nogameintro");
 }
 
 void CGamePersistent::start_logo_intro()
@@ -564,6 +567,9 @@ extern CUISequencer * g_tutorial2;
 void CGamePersistent::OnFrame	()
 {
 	ZoneScoped;
+
+	if (IsSDKMode() && !g_pGameLevel)
+		return;
 
 	if (Device.dwPrecacheFrame==5 && m_intro_event.empty())
 	{

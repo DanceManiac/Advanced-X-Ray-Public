@@ -75,7 +75,7 @@ void	FS_Path::_set_root	(LPCSTR root)
 {
 	string_path		temp;
 	xr_strcpy		( temp, root );
-	if (m_Root[0] && m_Root[xr_strlen(m_Root)-1]!='\\') xr_strcat(temp,"\\");
+	if (temp[0] && temp[xr_strlen(temp)-1]!='\\') xr_strcat(temp,"\\");
 	xr_free			(m_Root);
 	m_Root			= xr_strlwr(xr_strdup(temp));
 

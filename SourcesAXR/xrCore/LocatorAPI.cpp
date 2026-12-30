@@ -184,7 +184,7 @@ CLocatorAPI::CLocatorAPI()
 	SYSTEM_INFO			sys_inf;
 	GetSystemInfo		(&sys_inf);
 	dwAllocGranularity	= sys_inf.dwAllocationGranularity;
-    //m_iLockRescan		= 0; 
+	m_iLockRescan		= 0;
 	dwOpenCounter		= 0;
 }
 
@@ -250,6 +250,8 @@ void CLocatorAPI::Register		(LPCSTR name, u32 vfs, u32 crc, u32 ptr, u32 size_re
 	while (temp[0]) 
 	{
 		_splitpath		(temp, path, folder, 0, 0 );
+		if (!folder[0])
+			break;
         xr_strcat			(path,folder);
 
 		if (!exist(path))	
@@ -265,7 +267,9 @@ void CLocatorAPI::Register		(LPCSTR name, u32 vfs, u32 crc, u32 ptr, u32 size_re
             R_ASSERT(I2.second);
 		}
 
-		xr_strcpy					(temp,sizeof(temp),folder);
+		// Preserve the volume for every parent of an absolute path. Otherwise
+		// file_list cannot see the first nested import in a new project.
+		xr_strcpy					(temp,sizeof(temp),path);
 
 		if (xr_strlen(temp))
 			temp[xr_strlen(temp)-1]=0;
@@ -1693,8 +1697,7 @@ void CLocatorAPI::rescan_path(LPCSTR full_path, BOOL bRecurse)
 	file desc; 
     desc.name		= full_path;
 	files_it	I 	= m_files.lower_bound(desc);
-	if (I==m_files.end())	return;
-	
+	// A newly mounted root can sort after every indexed file. Still scan it below.
 	size_t base_len			= xr_strlen(full_path);
 	for (; I!=m_files.end(); ){
     	files_it cur_item	= I;

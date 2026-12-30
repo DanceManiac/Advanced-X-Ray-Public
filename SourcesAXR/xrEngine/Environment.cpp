@@ -211,7 +211,8 @@ void CEnvironment::SetGameTime(float game_time, float time_factor)
 {
 #ifndef _EDITOR
 	if (m_paused) {
-		g_pGameLevel->SetEnvironmentGameTimeFactor	(iFloor(fGameTime*1000.f), fTimeFactor);
+		if (g_pGameLevel)
+			g_pGameLevel->SetEnvironmentGameTimeFactor(iFloor(fGameTime*1000.f), fTimeFactor);
 		return;
 	}
 #endif

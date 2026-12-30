@@ -306,14 +306,14 @@ void CSE_ALifeObject::visible_for_map		(bool value)
 
 void CSE_ALifeObject::STATE_Write			(NET_Packet &tNetPacket)
 {
-	tNetPacket.w				(&m_tGraphID,	sizeof(m_tGraphID));
+	tNetPacket.w_u16(m_tGraphID);
 	tNetPacket.w_float			(m_fDistance);
 	tNetPacket.w_u32			(m_bDirectControl);
 	tNetPacket.w_u32			(m_tNodeID);
 	tNetPacket.w_u32			(m_flags.get());
 	tNetPacket.w_stringZ		(m_ini_string);
-	tNetPacket.w				(&m_story_id,sizeof(m_story_id));
-	tNetPacket.w				(&m_spawn_story_id,sizeof(m_spawn_story_id));
+	tNetPacket.w_u32(m_story_id);
+	tNetPacket.w_u32(m_spawn_story_id);
 }
 
 void CSE_ALifeObject::STATE_Read			(NET_Packet &tNetPacket, u16 size)
@@ -339,7 +339,7 @@ void CSE_ALifeObject::STATE_Read			(NET_Packet &tNetPacket, u16 size)
 			u16					wDummy;
 			tNetPacket.r_u16	(wDummy);
 		}
-		tNetPacket.r			(&m_tGraphID,	sizeof(m_tGraphID));
+		tNetPacket.r_u16(m_tGraphID);
 		tNetPacket.r_float		(m_fDistance);
 	}
 	if (m_wVersion >= 4) {
@@ -352,7 +352,7 @@ void CSE_ALifeObject::STATE_Read			(NET_Packet &tNetPacket, u16 size)
 		tNetPacket.r_u32		(m_tNodeID);
 	
 	if ((m_wVersion > 22) && (m_wVersion <= 79))
-		tNetPacket.r			(&m_tSpawnID,	sizeof(m_tSpawnID));
+		tNetPacket.r_u16(m_tSpawnID);
 	
 	if ((m_wVersion > 23) && (m_wVersion < 84)) {
 		shared_str				temp;
@@ -370,10 +370,10 @@ void CSE_ALifeObject::STATE_Read			(NET_Packet &tNetPacket, u16 size)
 	}
 
 	if (m_wVersion > 61)
-		tNetPacket.r			(&m_story_id,sizeof(m_story_id));
+		tNetPacket.r_u32(m_story_id);
 
 	if (m_wVersion > 111)
-		tNetPacket.r			(&m_spawn_story_id,sizeof(m_spawn_story_id));
+		tNetPacket.r_u32(m_spawn_story_id);
 }
 
 void CSE_ALifeObject::UPDATE_Write			(NET_Packet &tNetPacket)
@@ -780,7 +780,7 @@ void CSE_ALifeLevelChanger::STATE_Read		(NET_Packet	&tNetPacket, u16 size)
 		tNetPacket.r_u32		();
 	}
 	else {
-		tNetPacket.r			(&m_tNextGraphID,sizeof(m_tNextGraphID));
+		tNetPacket.r_u16(m_tNextGraphID);
 		tNetPacket.r_u32		(m_dwNextNodeID);
 		tNetPacket.r_float		(m_tNextPosition.x);
 		tNetPacket.r_float		(m_tNextPosition.y);
@@ -801,7 +801,7 @@ void CSE_ALifeLevelChanger::STATE_Read		(NET_Packet	&tNetPacket, u16 size)
 void CSE_ALifeLevelChanger::STATE_Write	(NET_Packet	&tNetPacket)
 {
 	inherited::STATE_Write		(tNetPacket);
-	tNetPacket.w				(&m_tNextGraphID,sizeof(m_tNextGraphID));
+	tNetPacket.w_u16(m_tNextGraphID);
 	tNetPacket.w_u32			(m_dwNextNodeID);
 	tNetPacket.w_float			(m_tNextPosition.x);
 	tNetPacket.w_float			(m_tNextPosition.y);

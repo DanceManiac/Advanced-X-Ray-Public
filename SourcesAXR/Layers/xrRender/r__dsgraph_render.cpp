@@ -7,6 +7,9 @@
 #include "../../xrEngine/CustomHUD.h"
 
 #include "FBasicVisual.h"
+#if RENDER == R_R4
+#include "../xrRenderPC_R4/SDKScene.h"
+#endif
 
 using namespace		R_dsgraph;
 
@@ -715,6 +718,14 @@ void	R_dsgraph_structure::r_dsgraph_render_subspace	(IRender_Sector* _sector, Fm
 // sub-space rendering - main procedure
 void	R_dsgraph_structure::r_dsgraph_render_subspace	(IRender_Sector* _sector, CFrustum* _frustum, Fmatrix& mCombined, Fvector& _cop, BOOL _dynamic, BOOL _precise_portals)
 {
+#if RENDER == R_R4
+    if (SDKSceneActive())
+    {
+        ++RImplementation.marker;
+        SubmitSDKScene(*_frustum);
+        return;
+    }
+#endif
 	VERIFY							(_sector);
 	RImplementation.marker			++;			// !!! critical here
 

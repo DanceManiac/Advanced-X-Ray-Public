@@ -29,6 +29,7 @@
 ////////////////////////////////////////////////////////////////////////////
 CSE_ALifeInventoryItem::CSE_ALifeInventoryItem(LPCSTR caSection)
 {
+	m_u8NumItems = 0;
 	//текущее состояние вещи
 	m_fCondition				= 1.0f;
 
@@ -359,6 +360,7 @@ CSE_ALifeItemWeapon::CSE_ALifeItemWeapon	(LPCSTR caSection) : CSE_ALifeItem(caSe
 {
 	a_current					= 90;
 	a_elapsed					= 0;
+	m_bZoom = 0;
 	wpn_flags					= 0;
 	wpn_state					= 0;
 	ammo_type					= 0;
@@ -843,15 +845,15 @@ void CSE_ALifeItemPDA::STATE_Read		(NET_Packet	&tNetPacket, u16 size)
 {
 	inherited::STATE_Read		(tNetPacket,size);
 	if (m_wVersion > 58)
-		tNetPacket.r			(&m_original_owner,sizeof(m_original_owner));
+		tNetPacket.r_u16(m_original_owner);
 
 	if (m_wVersion > 89)
 
 	if ( (m_wVersion > 89)&&(m_wVersion < 98)  )
 	{
 		int tmp,tmp2;
-		tNetPacket.r			(&tmp,		sizeof(int));
-		tNetPacket.r			(&tmp2,		sizeof(int));
+		tNetPacket.r_s32(tmp);
+		tNetPacket.r_s32(tmp2);
 		m_info_portion			=	NULL;
 		m_specific_character	= NULL;
 	}else{
@@ -864,7 +866,7 @@ void CSE_ALifeItemPDA::STATE_Read		(NET_Packet	&tNetPacket, u16 size)
 void CSE_ALifeItemPDA::STATE_Write		(NET_Packet	&tNetPacket)
 {
 	inherited::STATE_Write		(tNetPacket);
-	tNetPacket.w				(&m_original_owner,sizeof(m_original_owner));
+	tNetPacket.w_u16(m_original_owner);
 #ifdef XRGAME_EXPORTS
 	tNetPacket.w_stringZ		(m_specific_character);
 	tNetPacket.w_stringZ		(m_info_portion);

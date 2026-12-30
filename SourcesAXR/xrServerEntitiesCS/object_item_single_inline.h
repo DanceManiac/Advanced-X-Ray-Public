@@ -40,6 +40,7 @@ template <typename _unknown_type>
 IC	CObjectItemSingle<_unknown_type,true>::CObjectItemSingle	(const CLASS_ID &clsid, LPCSTR script_clsid) :
 	inherited			(clsid,script_clsid)
 {
+	ServerClass = false;
 }
 
 template <typename _unknown_type>

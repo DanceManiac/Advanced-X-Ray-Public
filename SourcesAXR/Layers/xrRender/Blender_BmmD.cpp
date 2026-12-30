@@ -220,7 +220,9 @@ void	CBlender_BmmD::Compile	(CBlender_Compile& C)
 		//C.r_Sampler		("s_dn_a",	strconcat(sizeof(mask),mask,oA_Name,"_bump") );
 
 		C.r_dx10Texture		("s_mask",	mask);
-		C.r_dx10Texture		("s_lmap",	C.L_textures[1]);
+		// Editable terrain has no baked lightmap until the level compiler produces one.
+		if (C.L_textures.size() > 1)
+			C.r_dx10Texture("s_lmap", C.L_textures[1]);
 		C.r_dx10Texture     ("s_pmask", "shaders\\puddles");
 
 		C.r_dx10Texture		("s_dt_r",	oR_Name);
@@ -259,7 +261,8 @@ void	CBlender_BmmD::Compile	(CBlender_Compile& C)
 	case SE_R2_NORMAL_LQ: 		// deffer
 		uber_deffer		(C, false,	"base","impl",false,oT2_Name[0]?oT2_Name:0,true);
 
-		C.r_dx10Texture		("s_lmap", C.L_textures[1]);
+		if (C.L_textures.size() > 1)
+			C.r_dx10Texture("s_lmap", C.L_textures[1]);
 		C.r_dx10Sampler		("smp_base");
 		C.r_dx10Sampler		("smp_linear");
 

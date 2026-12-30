@@ -38,6 +38,8 @@ IRender_Sector* CRender::detectSector(const Fvector& P)
 
 IRender_Sector* CRender::detectSector(const Fvector& P, Fvector& dir)
 {
+    if (!g_pGameLevel)
+        return nullptr;
 	// Portals model
 	int		id1		= -1;
 	float	range1	= 500.f;

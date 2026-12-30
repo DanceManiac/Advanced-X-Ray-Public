@@ -215,10 +215,32 @@ void CAI_Space::patrol_path_storage		(IReader &stream)
 	m_patrol_path_storage->load		(stream);
 }
 
+#ifndef PRIQUEL
+void CAI_Space::PrepareSDKGameGraph(const xrGUID& SpawnGraph)
+{
+	if (!FS.path_exist("$sdk_play_graph$") || m_level_graph || game_graph().header().guid() == SpawnGraph)
+		return;
+	// The editor can initialize AI before mounting the level or rebuild it between sessions.
+	CGameGraph* ProjectGraph = xr_new<CGameGraph>();
+	if (ProjectGraph->header().guid() != SpawnGraph)
+	{
+		xr_delete(ProjectGraph);
+		return;
+	}
+	CGraphEngine* ProjectSearch = xr_new<CGraphEngine>(ProjectGraph->header().vertex_count());
+	xr_delete(m_graph_engine);
+	xr_delete(m_game_graph);
+	m_game_graph = ProjectGraph;
+	m_graph_engine = ProjectSearch;
+}
+#endif
+
 void CAI_Space::set_alife				(CALifeSimulator *alife_simulator)
 {
 	VERIFY					((!m_alife_simulator && alife_simulator) || (m_alife_simulator && !alife_simulator));
 	m_alife_simulator		= alife_simulator;
+
+
 
 #ifdef PRIQUEL
 	if (!alife_simulator) {

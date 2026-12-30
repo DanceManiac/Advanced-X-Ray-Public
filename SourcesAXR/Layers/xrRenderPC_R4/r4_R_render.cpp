@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "SDKScene.h"
 #include "../../xrEngine/igame_persistent.h"
 #include "../xrRender/FBasicVisual.h"
 #include "../../xrEngine/customhud.h"
@@ -47,6 +48,8 @@ void CRender::render_main(Fmatrix& m_ViewProjection, bool _fportals, bool first_
 {
 	PIX_EVENT(render_main);
 	marker++;
+    if (SubmitSDKScene(ViewBase))
+        return;
 
 	// Calculate sector(s) and their objects
 	if (pLastSector)
@@ -274,7 +277,7 @@ void CRender::Render		()
 
 	bool	_menu_pp		= g_pGamePersistent?g_pGamePersistent->OnRenderPPUI_query():false;
 
-	if (currentViewPort == MAIN_VIEWPORT && _menu_pp)
+	if (!SDKSceneActive() && currentViewPort == MAIN_VIEWPORT && _menu_pp)
 	{
 		render_menu();
 		return;
@@ -282,7 +285,7 @@ void CRender::Render		()
 
 	bool is_blocked = g_pGamePersistent ? g_pGamePersistent->SceneRenderingBlocked() : false;
 
-	if (!(g_pGameLevel && g_hud) || is_blocked)
+	if (!SDKSceneActive() && (!(g_pGameLevel && g_hud) || is_blocked))
 	{
 		Target->u_setrt				( Device.dwWidth,Device.dwHeight,HW.pBaseRT,NULL,NULL,HW.pBaseZB);
 		return;

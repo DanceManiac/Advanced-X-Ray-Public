@@ -673,6 +673,9 @@
     </ResourceCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="FileDialogFilter.h">
+      <Filter>FS</Filter>
+    </ClInclude>
     <CustomBuild Include="FileSystem.h">
       <Filter>FS</Filter>
     </CustomBuild>

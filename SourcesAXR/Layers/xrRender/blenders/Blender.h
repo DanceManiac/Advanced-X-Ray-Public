@@ -7,7 +7,11 @@
 #pragma once
 
 #include "../../../xrEngine/properties.h"
+#if !defined(XR_SDK_SHADER_LIBRARY)
 #include "Blender_Recorder.h"
+#else
+class CBlender_Compile;
+#endif
 
 #pragma pack(push,4)
 class ECORE_API	CBlender_DESC

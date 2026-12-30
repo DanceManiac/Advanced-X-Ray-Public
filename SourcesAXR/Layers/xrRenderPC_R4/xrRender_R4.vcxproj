@@ -986,6 +986,7 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="xrRender_R4.cpp" />
+    <ClCompile Include="SDKViewport.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\3rd party\crypto\crypto.vcxproj">

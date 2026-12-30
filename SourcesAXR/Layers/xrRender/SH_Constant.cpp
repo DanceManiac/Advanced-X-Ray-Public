@@ -1,6 +1,8 @@
 #include "stdafx.h"
 #pragma hdrstop
 
+#ifndef XR_SDK_SHADER_LIBRARY
+
 /*
 #include "../../xrCore/xr_resource.h"
 
@@ -32,6 +34,8 @@ void	CConstant::Calculate()
 	float	t	= RDEVICE.fTimeGlobal;
 	set_float	(_R.Calculate(t),_G.Calculate(t),_B.Calculate(t),_A.Calculate(t));
 }
+
+#endif
 
 void	CConstant::Load	(IReader* fs)
 {

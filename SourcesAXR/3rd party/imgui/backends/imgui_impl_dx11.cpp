@@ -312,7 +312,13 @@ static void ImGui_ImplDX11_CreateFontsTexture()
     ImGuiIO& io = ImGui::GetIO();
     ImGui_ImplDX11_Data* bd = ImGui_ImplDX11_GetBackendData();
 
-    io.Fonts->AddFontFromMemoryTTF(FontUni, sizeof(FontUni), 15.f, nullptr, io.Fonts->GetGlyphRangesCyrillic());
+    if (io.Fonts->Fonts.empty())
+    {
+        // FontUni is static. Keep an atlas-owned copy across DX11 resource resets.
+        ImFontConfig Config;
+        Config.FontDataOwnedByAtlas = false;
+        io.Fonts->AddFontFromMemoryTTF(FontUni, sizeof(FontUni), 15.f, &Config, io.Fonts->GetGlyphRangesCyrillic());
+    }
 
     unsigned char* pixels;
     int width, height;

@@ -258,16 +258,9 @@ CSMotion::CSMotion():CCustomMotion()
 	m_Flags.zero	();
 }
 
-CSMotion::CSMotion(CSMotion* source):CCustomMotion(source){
-	// bone motions
-	st_BoneMotion*	src;
-	st_BoneMotion*	dest;
-    for(u32 i=0; i<bone_mots.size(); i++){
-    	dest 		= &bone_mots[i];
-    	src 		= &source->bone_mots[i];
-		for (int ch=0; ch<ctMaxChannel; ch++)
-			dest->envs[ch] = xr_new<CEnvelope> (src->envs[ch]);
-    }
+CSMotion::CSMotion(CSMotion* source) : CCustomMotion(source)
+{
+	CopyMotion(source);
 }
 
 CSMotion::~CSMotion(){
@@ -308,21 +301,30 @@ void CSMotion::add_empty_motion	(shared_str const &bone_id)
 	bone_mots.push_back		(motion);
 }
 
-void CSMotion::CopyMotion(CSMotion* source){
-	Clear();
+void CSMotion::CopyMotion(CSMotion* source)
+{
+	if (source == this)
+		return;
 
-	iFrameStart		= source->iFrameStart;
-    iFrameEnd		= source->iFrameEnd;
-	fFPS			= source->fFPS;
-	st_BoneMotion*	src;
-	st_BoneMotion*	dest;
-    bone_mots.resize(source->bone_mots.size());
-    for(u32 i=0; i<bone_mots.size(); i++){
-    	dest 		= &bone_mots[i];
-    	src 		= &source->bone_mots[i];
-		for (int ch=0; ch<ctMaxChannel; ch++)
-			dest->envs[ch] = xr_new<CEnvelope> (src->envs[ch]);
-    }
+	Clear();
+	CCustomMotion::operator=(*source);
+	m_BoneOrPart = source->m_BoneOrPart;
+	fSpeed = source->fSpeed;
+	fAccrue = source->fAccrue;
+	fFalloff = source->fFalloff;
+	fPower = source->fPower;
+	m_Flags = source->m_Flags;
+	marks = source->marks;
+	bone_mots.resize(source->bone_mots.size());
+	for (size_t Index = 0; Index < bone_mots.size(); ++Index)
+	{
+		auto& Dest = bone_mots[Index];
+		const auto& Src = source->bone_mots[Index];
+		Dest.name = Src.name;
+		Dest.m_Flags = Src.m_Flags;
+		for (int Channel = 0; Channel < ctMaxChannel; ++Channel)
+			Dest.envs[Channel] = xr_new<CEnvelope>(Src.envs[Channel]);
+	}
 }
 
 void CSMotion::_Evaluate(int bone_idx, float t, Fvector& T, Fvector& R)
@@ -394,6 +396,11 @@ bool CSMotion::Load(IReader& F)
 {
 	CCustomMotion::Load(F);
 	u16 vers	= F.r_u16();
+	if (vers < 4 || vers > EOBJ_SMOTION_VERSION)
+		return false;
+	Clear();
+	marks.clear();
+	m_Flags.zero();
 	if (vers==0x0004){
 	    m_BoneOrPart= u16(F.r_u32()&0xffff);
 		m_Flags.set	(esmFX,F.r_u8());

@@ -2,6 +2,8 @@
 #include 	"stdafx.h"
 #pragma hdrstop
 
+#ifndef XR_SDK_MOTION
+
 #include 	"SkeletonMotions.h"
 //#include 	"SkeletonAnimated.h"
 #include	"Fmesh.h"
@@ -30,7 +32,8 @@ void CPartition::load(IKinematics* V, LPCSTR model_name)
 		*strext(fn) = 0;
 	xr_strcat(fn, sizeof(fn), ".ltx");
 	
-	FS.update_path(fn_full,"$game_meshes$", fn);
+	if (!FS.path_exist("$sdk_meshes$") || !FS.exist(fn_full, "$sdk_meshes$", fn))
+		FS.update_path(fn_full,"$game_meshes$", fn);
 
 	CInifile ini(fn_full, TRUE, TRUE, FALSE);
 
@@ -404,6 +407,8 @@ bool shared_motions::create(shared_motions const &rhs)
 	p_				= v;
     return (0!=v);
 }
+
+#endif // XR_SDK_MOTION
 
 const motion_marks::interval* motion_marks::pick_mark(const float& t) const
 {

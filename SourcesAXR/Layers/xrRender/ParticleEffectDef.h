@@ -2,7 +2,12 @@
 #ifndef ParticleEffectDefH
 #define ParticleEffectDefH
 
+#ifndef XR_SDK_PARTICLES
 #include "Shader.h"
+#ifdef XRRENDER_R4_EXPORTS
+#include "../../Include/xrSDKViewport.h"
+#endif
+#endif
 
 namespace PAPI
 {
@@ -74,7 +79,15 @@ namespace PS
 	// texture
 		shared_str		  	m_ShaderName;
 		shared_str		  	m_TextureName;
+#ifdef XR_SDK_PARTICLES
+		CMemoryWriter		m_EditorActions;
+		CMemoryWriter		m_LegacyData;
+#else
 		ref_shader			m_CachedShader;
+#ifdef XRRENDER_R4_EXPORTS
+        xrSDKParticlePick PreviewPick = nullptr;
+#endif
+#endif
 		SFrame				m_Frame;
 	// compiled actions
         CMemoryWriter		m_Actions;
@@ -108,11 +121,16 @@ namespace PS
 		void 				Save2				(CInifile& ini);
 		BOOL 				Load2				(CInifile& ini);
 
-#ifdef _EDITOR         
+#if defined(_EDITOR) || defined(XR_SDK_PARTICLES)
 // change Copy&Equal if variables changed
 	public:
 	    DEFINE_VECTOR		(EParticleAction*,EPAVec,EPAVecIt);
+#ifdef XR_SDK_PARTICLES
+        bool m_EditChoose = false;
+        void OnDrawUI();
+#else
 		EPAVec 				m_EActionList;
+#endif
 	public:             
 		void __stdcall  	FindActionByName	(LPCSTR new_name, bool& res);
 		bool __stdcall  	NameOnAfterEdit					(PropValue* sender, shared_str& edit_val);
@@ -153,6 +171,9 @@ namespace PS
 #define PED_CHUNK_SOURCETEXT_  	0x0020 // obsolete
 #define PED_CHUNK_COLLISION	   	0x0021
 #define PED_CHUNK_VEL_SCALE		0x0022
+#ifdef XR_SDK_PARTICLES
+#define PED_CHUNK_LEGACY_SOC    0x0023
+#endif
 #define PED_CHUNK_EDATA			0x0024
 #define PED_CHUNK_ALIGN_TO_PATH	0x0025
 //---------------------------------------------------------------------------

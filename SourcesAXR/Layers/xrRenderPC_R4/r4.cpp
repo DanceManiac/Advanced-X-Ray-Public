@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "SDKScene.h"
 #include "r4.h"
 #include "../xrRender/fbasicvisual.h"
 #include "../../xrEngine/xr_object.h"
@@ -472,6 +473,7 @@ void					CRender::create					()
 void					CRender::destroy				()
 {
 	m_bMakeAsyncSS				= false;
+	ReleaseSDKSceneLights();
 	FluidManager.Destroy();
 	::PortalTraverser.destroy	();
 	//_RELEASE					(q_sync_point[1]);
@@ -706,8 +708,13 @@ void					CRender::set_Object				(IRenderable*	O )
 { 
 	val_pObject				= O;
 }
+bool SetSDKViewportDepth(float MinDepth, float MaxDepth);
+
 void					CRender::rmNear				()
 {
+	if (SetSDKViewportDepth(0.f, 0.02f))
+		return;
+
 	IRender_Target* T	=	getTarget	();
 	D3D_VIEWPORT VP		=	{0,0,(float)T->get_width(),(float)T->get_height(),0,0.02f };
 
@@ -716,6 +723,9 @@ void					CRender::rmNear				()
 }
 void					CRender::rmFar				()
 {
+	if (SetSDKViewportDepth(0.99999f, 1.f))
+		return;
+
 	IRender_Target* T	=	getTarget	();
 	D3D_VIEWPORT VP		=	{0,0,(float)T->get_width(),(float)T->get_height(),0.99999f,1.f };
 
@@ -724,6 +734,9 @@ void					CRender::rmFar				()
 }
 void					CRender::rmNormal			()
 {
+	if (SetSDKViewportDepth(0.f, 1.f))
+		return;
+
 	IRender_Target* T	=	getTarget	();
 	D3D_VIEWPORT VP		= {0,0,(float)T->get_width(),(float)T->get_height(),0,1.f };
 

@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "SDKScene.h"
 #include "../../xrEngine/customhud.h"
 
 float				g_fSCREEN		;
@@ -26,6 +27,11 @@ void CRender::Calculate		()
 	r_ssaHZBvsTEX					=	_sqr(ps_r__ssaHZBvsTEX/3)	/g_fSCREEN;
 	r_dtex_range					=	ps_r2_df_parallax_range * g_fSCREEN / (1024.f * 768.f);
 	
+    if (SDKSceneActive())
+    {
+        Lights.Update();
+        return;
+    }
 	// Detect camera-sector
 	if (!vLastCameraPos.similar(Device.vCameraPosition,EPS_S)) 
 	{

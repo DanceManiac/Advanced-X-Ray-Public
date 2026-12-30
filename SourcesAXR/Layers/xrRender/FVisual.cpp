@@ -14,6 +14,7 @@
 
 #ifdef USE_DX11
 #include "../xrRenderDX10/dx10BufferUtils.h"
+#include "../../Include/xrLevelVertex.h"
 #endif
 
 //////////////////////////////////////////////////////////////////////
@@ -123,10 +124,31 @@ void Fvisual::Load		(const char* N, IReader *data, u32 dwFlags)
 			R_ASSERT			(data->find_chunk(OGF_VERTICES));
 			vBase				= 0;
 			u32 fvf				= data->r_u32				();
-			CHK_DX				(D3DXDeclaratorFromFVF(fvf,dcl));
-			vFormat				= dcl;
-			vCount				= data->r_u32				();
-			u32 vStride			= D3DXGetFVFVertexSize		(fvf);
+            vCount = data->r_u32();
+            u32 vStride;
+#ifdef USE_DX11
+            if (fvf == SDKLevelVertexFormat)
+            {
+                static D3DVERTEXELEMENT9 LevelDecl[] = {
+                    {0, 0, D3DDECLTYPE_FLOAT3, 0, D3DDECLUSAGE_POSITION, 0},
+                    {0, 12, D3DDECLTYPE_D3DCOLOR, 0, D3DDECLUSAGE_NORMAL, 0},
+                    {0, 16, D3DDECLTYPE_D3DCOLOR, 0, D3DDECLUSAGE_TANGENT, 0},
+                    {0, 20, D3DDECLTYPE_D3DCOLOR, 0, D3DDECLUSAGE_BINORMAL, 0},
+                    {0, 24, D3DDECLTYPE_D3DCOLOR, 0, D3DDECLUSAGE_COLOR, 0},
+                    {0, 28, D3DDECLTYPE_SHORT2, 0, D3DDECLUSAGE_TEXCOORD, 0},
+                    D3DDECL_END()
+                };
+                vFormat = LevelDecl;
+                vStride = 32;
+                R_ASSERT(vCount <= u32(data->elapsed()) / vStride);
+            }
+            else
+#endif
+            {
+                CHK_DX(D3DXDeclaratorFromFVF(fvf, dcl));
+                vFormat = dcl;
+                vStride = D3DXGetFVFVertexSize(fvf);
+            }
 
 #ifdef USE_DX11
 			VERIFY				(NULL==p_rm_Vertices);

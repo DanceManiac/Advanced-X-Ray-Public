@@ -77,7 +77,9 @@ void dxRainRender::Render(CEffect_Rain &owner)
 	float	_drop_len			= owner.drop_length;
 	float	_drop_width			= owner.drop_width;
 	float	_drop_speed			= 1.0f;
-	ref_shader&	_splash_SH		= DM_Drop->shader;
+	ref_shader _splash_SH = DM_Drop->shader;
+    const bool EditorRain = owner.PreviewRay && !bWinterMode;
+    const bool ScreenRain = !EditorRain && ps_r4_shaders_flags.test(R4FLAG_SSS_ADDON);
 	static shared_str s_shader_setup	= "ssfx_rain_setup";
 
 	float	wind_direction		= 0.0f;
@@ -93,7 +95,7 @@ void dxRainRender::Render(CEffect_Rain &owner)
 
 	// SSS Rain shader is available
 #if defined(USE_DX11)
-	if (ps_r4_shaders_flags.test(R4FLAG_SSS_ADDON) && RImplementation.o.ssfx_rain && !bWinterMode)
+	if (ScreenRain && RImplementation.o.ssfx_rain && !bWinterMode)
 	{
 		_drop_len	= ps_ssfx_rain_1.x;
 		_drop_width	= ps_ssfx_rain_1.y;
@@ -218,7 +220,7 @@ void dxRainRender::Render(CEffect_Rain &owner)
 
 		if (!bWinterMode)
 		{
-			if (ps_r4_shaders_flags.test(R4FLAG_SSS_ADDON))
+			if (ScreenRain)
 				pos_trail.mad(pos_head, one.D, -_drop_len * factor_visual);
 			else
 				pos_trail.mad(pos_head, one.D, -owner.drop_length * factor_visual);
@@ -247,7 +249,7 @@ void dxRainRender::Render(CEffect_Rain &owner)
 		camDir.sub(sC,vEye);
 		camDir.normalize();
 		lineTop.crossproduct(camDir,lineD);
-		float	w	= ps_r4_shaders_flags.test(R4FLAG_SSS_ADDON) && !bWinterMode ? _drop_width : owner.drop_width;
+		float	w	= ScreenRain && !bWinterMode ? _drop_width : owner.drop_width;
 		u32		s	= one.uv_set;
 		P.mad(pos_trail,lineTop,-w);	verts->set(P,u_rain_color,UV[s][0].x,UV[s][0].y);	verts++;
 		P.mad(pos_trail,lineTop,w);		verts->set(P,u_rain_color,UV[s][1].x,UV[s][1].y);	verts++;
@@ -263,11 +265,16 @@ void dxRainRender::Render(CEffect_Rain &owner)
 	{
 		RCache.set_CullMode(CULL_NONE);
 		RCache.set_xform_world(Fidentity);
-		RCache.set_Shader(SH_Rain);
+        // The editor viewport owns a color and depth target. Its forward pass
+        // has no deferred position, accumulation or scene-blur textures.
+        if (EditorRain && !SH_EditorRain)
+            SH_EditorRain.create("effects\\rain", "fx\\fx_rain");
+        RCache.set_Shader(EditorRain ? SH_EditorRain : SH_Rain);
+        if (ScreenRain && !bWinterMode)
+            RCache.set_c(s_shader_setup, ps_ssfx_rain_2);
 		RCache.set_Geometry(hGeom_Rain);
 		RCache.Render(D3DPT_TRIANGLELIST,vOffset,0,vCount,0,vCount/2);
 		RCache.set_CullMode(CULL_CCW);
-		RCache.set_c(s_shader_setup, ps_ssfx_rain_2);
 	}
 
 	// Particles
@@ -278,7 +285,7 @@ void dxRainRender::Render(CEffect_Rain &owner)
 		float	dt		= Device.fTimeDelta;
 		_IndexStream& _IS	= RCache.Index;
 
-		if (ps_r4_shaders_flags.test(R4FLAG_SSS_ADDON) && !bWinterMode)
+		if (ScreenRain && !bWinterMode)
 		{
 			RCache.set_Shader(_splash_SH);
 			RCache.set_c(s_shader_setup, ps_ssfx_rain_3);
