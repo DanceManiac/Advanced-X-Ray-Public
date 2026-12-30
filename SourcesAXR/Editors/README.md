@@ -14,19 +14,17 @@
 
 ## Сборка и запуск
 
-1. Откройте `SourcesAXR\engine.sln` в Visual Studio 2022 с компонентами разработки на C++, MSVC v143 для x64, ATL и Windows SDK.
-2. Выберите **Release | x64**. В контекстном меню решения нажмите **Восстановить пакеты NuGet**, затем в контекстном меню проекта **SDK** нажмите **Собрать**. Проект сам соберёт игровой движок, три игровые DLL, R4, UnifiedEditor и инструменты. При обычной сборке решения SDK пропускается.
-3. В Проводнике откройте [AXR SDK.lnk](../../AXR%20SDK.lnk) в корне скачанного репозитория. Ярлык запускает сборку из `OutputDirectory\Binaries\Release`.
-4. При первом запуске выберите подготовленный каталог игры AXR с её данными и `fsgame.ltx`, затем корень проекта SDK. Для редактирования уровней корень проекта содержит `rawdata` (ЗП), `rawdata_cs` (ЧН) или `rawdata_soc` (ТЧ). Выбранные пути сохраняются в локальном ярлыке рядом с исполняемым файлом. Если его уже создала сборка, редактор откроется сразу.
+Скачайте [установщик Windows x64](https://github.com/abyssmemes/Advanced-X-Ray-Public/releases/download/axr-sdk-v0.1.0/AXR-SDK-Setup-x64.exe). После установки откройте **Пуск → AXR SDK**. При первом запуске выберите подготовленный каталог игры AXR с `fsgame.ltx` и корень проекта SDK с `rawdata`, `rawdata_cs` или `rawdata_soc` для выбранной игры.
 
-Ту же сборку можно выполнить из Developer PowerShell для VS 2022, находясь в корне репозитория.
+Для сборки из клона нужны VS 2022 или Build Tools с MSVC v143, ATL и Windows SDK. Выполните в корне репозитория:
 
 ```powershell
-msbuild .\SourcesAXR\engine.sln /t:Restore /p:RestorePackagesConfig=true /p:Configuration=Release /p:Platform=x64
-msbuild .\SourcesAXR\Editors\SDK.vcxproj /m /p:Configuration=Release /p:Platform=x64
+.\Build-AXR-SDK.cmd
 ```
 
-Для Mixed или Debug укажите нужную конфигурацию и передайте `/p:SDKGameDirectory="путь к игре"` и `/p:SDKProjectDirectory="путь к проекту"` при сборке проекта SDK. Используйте ярлык из `OutputDirectory\Binaries\Mixed` или `Debug` соответственно.
+Скрипт восстанавливает пакеты, собирает проект SDK со всеми зависимостями в Release x64 и пишет результат в `OutputDirectory\Binaries\Release`. Для запуска откройте `AXR SDK.lnk` в корне клона.
+
+Чтобы собрать установщик локально, установите Inno Setup 6 и выполните `.\Build-AXR-SDK.cmd installer`. Результат появится в `OutputDirectory\Installer\AXR-SDK-Setup-x64.exe`. При нестандартной установке компилятора укажите путь к `ISCC.exe` в переменной окружения `ISCC`.
 
 ### Проверка исходников
 
