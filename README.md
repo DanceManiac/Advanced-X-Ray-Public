@@ -37,6 +37,10 @@ Advanced X-Ray - A complete modding platform for the S.T.A.L.K.E.R. trilogy, bas
 - Open engine.sln
 - Build solution
 
+## AXR SDK
+
+Open `SourcesAXR/engine.sln` in Visual Studio 2022, select **Release | x64**, restore NuGet packages and build the **SDK** project. In the downloaded repository, double-click [AXR SDK.lnk](./AXR%20SDK.lnk). On first launch, choose the AXR game directory containing `fsgame.ltx`, then the SDK project directory containing the authoring resources. [Инструкция по сборке и запуску](./SourcesAXR/Editors/README.md#сборка-и-запуск).
+
 ## Latest version
 
 Check out the latest release [here](https://github.com/DanceManiac/Advanced-X-Ray-Public/releases/latest).

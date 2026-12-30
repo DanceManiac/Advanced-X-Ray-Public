@@ -12,9 +12,23 @@
 
 Для проверки в сборке с `SDKCheckWorkspaces=true` укажите в `Editors/Tests/CheckProfile.ps1` профиль, каталоги игрового и редакторского проектов, исходную сцену и каталог журналов. Режим `-Run Viewport` сохраняет два PNG, один с содержимым Render и второй со всем редактором, и проверяет изменение кадра при редактировании. Режимы `-Run Play` и `-Run ExternalPlay` проверяют запуск собранного уровня, подключение клиента и возврат к документу. Внешний запуск требует доступной интерактивной сессии Windows.
 
-## Сборка
+## Сборка и запуск
 
-В engine.sln у SDK есть ActiveCfg для Release, Mixed и Debug x64. У проекта нет записей Build.0. Обычная сборка решения пропускает SDK. Цель SDK собирает UnifiedEditor.dll, xrEUI.dll, xrEProps.dll и зависимости. Для явной сборки выберите проект SDK в Visual Studio и команду «Собрать» или передайте в MSBuild файл Editors/SDK.vcxproj. Проект ссылается на xrCore, xrAPI, xrParticles, xrEngine, xrRender_R4, xrGame, xrGameCS и xrGameSoC. Игровые DLL должны собираться как зависимости. Подключать их импортные библиотеки к редактору не нужно. Полная сборка с нуля и проверка запуска каждой игры относятся к последующей проверке интеграции.
+1. Откройте `SourcesAXR\engine.sln` в Visual Studio 2022 с компонентами разработки на C++, MSVC v143 для x64, ATL и Windows SDK.
+2. Выберите **Release | x64**. В контекстном меню решения нажмите **Восстановить пакеты NuGet**, затем в контекстном меню проекта **SDK** нажмите **Собрать**. Проект сам соберёт игровой движок, три игровые DLL, R4, UnifiedEditor и инструменты. При обычной сборке решения SDK пропускается.
+3. В Проводнике откройте [AXR SDK.lnk](../../AXR%20SDK.lnk) в корне скачанного репозитория. Ярлык запускает сборку из `OutputDirectory\Binaries\Release`.
+4. При первом запуске выберите подготовленный каталог игры AXR с её данными и `fsgame.ltx`, затем корень проекта SDK. Для редактирования уровней корень проекта содержит `rawdata` (ЗП), `rawdata_cs` (ЧН) или `rawdata_soc` (ТЧ). Выбранные пути сохраняются в локальном ярлыке рядом с исполняемым файлом. Если его уже создала сборка, редактор откроется сразу.
+
+Ту же сборку можно выполнить из Developer PowerShell для VS 2022, находясь в корне репозитория.
+
+```powershell
+msbuild .\SourcesAXR\engine.sln /t:Restore /p:RestorePackagesConfig=true /p:Configuration=Release /p:Platform=x64
+msbuild .\SourcesAXR\Editors\SDK.vcxproj /m /p:Configuration=Release /p:Platform=x64
+```
+
+Для Mixed или Debug укажите нужную конфигурацию и передайте `/p:SDKGameDirectory="путь к игре"` и `/p:SDKProjectDirectory="путь к проекту"` при сборке проекта SDK. Используйте ярлык из `OutputDirectory\Binaries\Mixed` или `Debug` соответственно.
+
+### Проверка исходников
 
 В Developer PowerShell для VS 2022 запустите из SourcesAXR следующую проверку. В SdkRoot укажите папку объединённого HybridXRay с исходными каталогами rawdata и библиотеками gamedata трёх профилей. Если сборка AXR использует локальный файл свойств, передайте его через -ToolchainProps.
 
