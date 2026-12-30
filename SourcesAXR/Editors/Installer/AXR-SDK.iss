@@ -3,7 +3,7 @@
 #define SdkVersion GetEnv("AXR_SDK_VERSION")
 #if SdkVersion == ""
   #undef SdkVersion
-  #define SdkVersion "0.1.0"
+  #define SdkVersion "0.1.1"
 #endif
 
 [Setup]

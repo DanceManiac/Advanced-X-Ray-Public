@@ -14,7 +14,7 @@
 
 ## Сборка и запуск
 
-Скачайте [установщик Windows x64](https://github.com/abyssmemes/Advanced-X-Ray-Public/releases/download/axr-sdk-v0.1.0/AXR-SDK-Setup-x64.exe). После установки откройте **Пуск → AXR SDK**. При первом запуске выберите подготовленный каталог игры AXR с `fsgame.ltx` и корень проекта SDK с `rawdata`, `rawdata_cs` или `rawdata_soc` для выбранной игры.
+Скачайте [установщик Windows x64](https://github.com/abyssmemes/Advanced-X-Ray-Public/releases/download/axr-sdk-v0.1.1/AXR-SDK-Setup-x64.exe). После установки откройте **Пуск → AXR SDK**. При первом запуске выберите подготовленный каталог игры AXR с `fsgame.ltx` и корень проекта SDK с `rawdata`, `rawdata_cs` или `rawdata_soc` для выбранной игры.
 
 Для сборки из клона нужны VS 2022 или Build Tools с MSVC v143, ATL и Windows SDK. Выполните в корне репозитория:
 
