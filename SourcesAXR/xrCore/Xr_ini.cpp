@@ -28,36 +28,8 @@ bool item_pred(const CInifile::Item& x, LPCSTR val)
 //------------------------------------------------------------------------------
 //Тело функций Inifile
 //------------------------------------------------------------------------------
-XRCORE_API BOOL _parseSOC(LPSTR dest, LPCSTR src)
+static BOOL ParseQuotedValue(LPSTR dest, LPCSTR src)
 {
-	BOOL bInsideSTR = false;
-	while (*src)
-	{
-		if (isspace((u8)*src))
-		{
-			if (bInsideSTR)
-			{
-				*dest++ = *src++;
-				continue;
-			}
-			while (*src && isspace(*src))
-				src++;
-			continue;
-		}
-		else if (*src == '"')
-		{
-			bInsideSTR = !bInsideSTR;
-		}
-		*dest++ = *src++;
-	}
-	*dest = 0;
-	return 0;
-}
-
-XRCORE_API BOOL _parse(LPSTR dest, LPCSTR src)
-{
-	if (xrGameManager::GetGame() == EGame::SHOC)
-		return _parseSOC(dest, src);
 	BOOL bInsideSTR = false;
 	if (src) 
 	{
@@ -84,6 +56,19 @@ XRCORE_API BOOL _parse(LPSTR dest, LPCSTR src)
 	}
 	*dest = 0;
 	return bInsideSTR;
+}
+
+XRCORE_API BOOL _parseSOC(LPSTR dest, LPCSTR src)
+{
+	ParseQuotedValue(dest, src);
+	return FALSE;
+}
+
+XRCORE_API BOOL _parse(LPSTR dest, LPCSTR src)
+{
+	if (xrGameManager::GetGame() == EGame::SHOC)
+		return _parseSOC(dest, src);
+	return ParseQuotedValue(dest, src);
 }
 
 XRCORE_API void _decorate(LPSTR dest, LPCSTR src)
@@ -240,6 +225,8 @@ void	CInifile::Load(IReader* F, LPCSTR path
 	string4096	str2;
 	
 	BOOL bInsideSTR = FALSE;
+	const bool LegacyValues = xrGameManager::GetGame() == EGame::SHOC;
+	bool SpawnSection = false;
 
 	while (!F->eof())
 	{
@@ -347,6 +334,11 @@ void	CInifile::Load(IReader* F, LPCSTR path
 			}
 			*strchr(str,']') 	= 0;
 			Current->Name 		= strlwr(str+1);
+			if (LegacyValues)
+			{
+				const char* Suffix = strrchr(*Current->Name, '_');
+				SpawnSection = Suffix && !strcmp(Suffix, "_spawndata");
+			}
 		}
 		else   // name = value
 		{
@@ -360,13 +352,15 @@ void	CInifile::Load(IReader* F, LPCSTR path
 					*t = 0;
 					_Trim			(name);
 
-					if (xrGameManager::GetGame() == EGame::SHOC)
-						_parse(str2, ++t);
+					// SDK spawn packets contain quoted script text even for Shadow of Chernobyl.
+					// Only the numbered fields of an editor spawn section use that dialect.
+					if (LegacyValues && !(SpawnSection && strlen(name) == 6 && strspn(name, "0123456789") == 6))
+						_parseSOC(str2, ++t);
 					else
 					{
 						++t;
 					xr_strcpy		(value_raw, sizeof(value_raw), t);
-						bInsideSTR = _parse(str2, value_raw);
+						bInsideSTR = ParseQuotedValue(str2, value_raw);
 						if (bInsideSTR) // multiline str value
 						{
 							while (bInsideSTR)
@@ -383,7 +377,7 @@ void	CInifile::Load(IReader* F, LPCSTR path
 								)
 							);
 							xr_strcat		(value_raw, sizeof(value_raw),str_add_raw);
-								bInsideSTR = _parse(str2, value_raw);
+								bInsideSTR = ParseQuotedValue(str2, value_raw);
                             if(bInsideSTR)
 								{
                             	if( is_empty_line_now(F) )

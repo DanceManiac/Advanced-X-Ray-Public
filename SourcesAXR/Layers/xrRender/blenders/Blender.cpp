@@ -5,7 +5,10 @@
 #include "stdafx.h"
 #pragma hdrstop
 
+#ifndef XR_SDK_SHADER_LIBRARY
+
 #define _USE_32BIT_TIME_T
+#endif
 #include <time.h>
 
 #include "Blender.h"
@@ -30,6 +33,7 @@ void CBlender_DESC::Setup	(LPCSTR N)
 // Construction/Destruction
 //////////////////////////////////////////////////////////////////////
 
+#ifndef XR_SDK_SHADER_LIBRARY
 IBlender::IBlender()
 {
 	oPriority.min	= 0;
@@ -76,3 +80,4 @@ void	IBlender::Compile(CBlender_Compile& C)
 	if (C.bEditor)	C.SetParams	(oPriority.value,oStrictSorting.value?true:false);
 	else			C.SetParams	(oPriority.value,oStrictSorting.value?true:false);
 }
+#endif

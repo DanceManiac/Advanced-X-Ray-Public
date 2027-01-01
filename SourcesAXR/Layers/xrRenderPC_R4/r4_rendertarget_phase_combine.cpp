@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "SDKScene.h"
 #include "../../xrEngine/igame_persistent.h"
 #include "../../xrEngine/environment.h"
 #include "../xrRender/dxEnvironmentRender.h"
@@ -51,8 +52,8 @@ void	CRenderTarget::phase_combine	()
 	bool ssfx_PrevPos_Requiered = false;
 
 	//	TODO: DX10: Remove half poxel offset
-	bool	_menu_pp	= g_pGamePersistent?g_pGamePersistent->OnRenderPPUI_query():false;
-	bool HudGlassEnabled = g_pGamePersistent->GetHudGlassEnabled();
+	bool	_menu_pp	= !SDKSceneActive() && g_pGamePersistent && g_pGamePersistent->OnRenderPPUI_query();
+	bool HudGlassEnabled = !SDKSceneActive() && g_pGamePersistent->GetHudGlassEnabled();
 
 	u32			Offset					= 0;
 	Fvector2	p0,p1;
@@ -163,11 +164,21 @@ void	CRenderTarget::phase_combine	()
 		//RCache.set_ColorWriteEnable					();
 		//	Moved to shader!
 		//RCache.set_Z(FALSE);
-		g_pGamePersistent->Environment().RenderSky	();
+		if (SDKSceneActive())
+            g_pGamePersistent->Environment().m_pRender->RenderSky(g_pGamePersistent->Environment());
+        else
+            g_pGamePersistent->Environment().RenderSky();
 
 		//	Igor: Render clouds before compine without Z-test
 		//	to avoid siluets. HOwever, it's a bit slower process.
-		g_pGamePersistent->Environment().RenderClouds	();
+		if (SDKSceneActive())
+        {
+            auto& Env = g_pGamePersistent->Environment();
+            if (!fis_zero(Env.CurrentEnv->clouds_color.w, EPS_L))
+                Env.m_pRender->RenderClouds(Env);
+        }
+        else
+            g_pGamePersistent->Environment().RenderClouds();
 
 		//	Moved to shader!
 		//RCache.set_Z(TRUE);
@@ -382,9 +393,9 @@ void	CRenderTarget::phase_combine	()
 		RCache.set_Stencil				(FALSE);
 		RCache.set_ColorWriteEnable		();
 		//	TODO: DX10: CHeck this!
-		//g_pGamePersistent->Environment().RenderClouds	();
+		//g_pGamePersistent->Environment().RenderClouds();
 		RImplementation.render_forward	();
-		if (g_pGamePersistent)	g_pGamePersistent->OnRenderPPUI_main()	;	// PP-UI
+		if (!SDKSceneActive() && g_pGamePersistent)	g_pGamePersistent->OnRenderPPUI_main()	;	// PP-UI
 	}
 
 	//	Igor: for volumetric lights
@@ -432,7 +443,7 @@ void	CRenderTarget::phase_combine	()
 			RCache.set_ColorWriteEnable	();
 			//CHK_DX(HW.pDevice->Clear	( 0L, NULL, D3DCLEAR_TARGET, color_rgba(127,127,0,127), 1.0f, 0L));
 			RImplementation.r_dsgraph_render_distort	();
-			if (g_pGamePersistent)	g_pGamePersistent->OnRenderPPUI_PP()	;	// PP-UI
+			if (!SDKSceneActive() && g_pGamePersistent)	g_pGamePersistent->OnRenderPPUI_PP()	;	// PP-UI
 		}
 	}
 
@@ -510,7 +521,7 @@ void	CRenderTarget::phase_combine	()
 	}
 
 	//Hud Effects, Hud Mask, Nightvision
-	if (!_menu_pp && g_pGamePersistent->GetActor() && g_pGamePersistent->IsCamFirstEye())
+	if (!SDKSceneActive() && !_menu_pp && g_pGamePersistent->GetActor() && g_pGamePersistent->IsCamFirstEye())
 	{
 		bool IsActorAlive = g_pGamePersistent->GetActorAliveStatus();
 		int NightVisionType = g_pGamePersistent->GetNightvisionType();
@@ -545,7 +556,7 @@ void	CRenderTarget::phase_combine	()
 	BOOL	PP_Complex		= u_need_PP	() | (BOOL)RImplementation.m_bMakeAsyncSS;
 	if (_menu_pp)			PP_Complex	= FALSE;
 
-	if (ps_r2_postscreen_flags.test(R2FLAG_RAIN_DROPS) && !bWinterMode)
+	if (!SDKSceneActive() && ps_r2_postscreen_flags.test(R2FLAG_RAIN_DROPS) && !bWinterMode)
 		PhaseRainDrops();
 			
    // HOLGER - HACK

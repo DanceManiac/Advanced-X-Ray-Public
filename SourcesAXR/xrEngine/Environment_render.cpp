@@ -214,6 +214,12 @@ void CEnvironment::RenderLast		()
 	eff_Thunderbolt->Render			();
 }
 
+void CEnvironment::PreviewRain(bool (*Pick)(const Fvector&, const Fvector&, float&), bool Collision, bool Roof)
+{
+    if (eff_Rain)
+        eff_Rain->Preview(Pick, Collision, Roof);
+}
+
 void CEnvironment::OnDeviceCreate()
 {
 	wetness_accum = 0;

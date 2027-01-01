@@ -959,7 +959,12 @@ void CEnvDescriptorMixer::lerp	(CEnvironment* , CEnvDescriptor& A, CEnvDescripto
 
 void CEnvDescriptorMixer::SetMoonPhase(CEnvDescriptor& A, CEnvDescriptor& B)
 {
-	if (!(g_pGamePersistent->GetTimeHours() >= 22) && !(g_pGamePersistent->GetTimeHours() <= 4))
+	// The SDK blends the weather cycle before a game level (and its lunar calendar) exists.
+	if (!g_pGameLevel || !A.lens_flare_id.size() || !B.lens_flare_id.size())
+		return;
+
+	const u32 Hour = g_pGamePersistent->GetTimeHours();
+	if (Hour > 4 && Hour < 22)
 		return;
 
 	if ((std::string(A.lens_flare_id.c_str(), 0, 4) != "moon") || (std::string(B.lens_flare_id.c_str(), 0, 4) != "moon"))

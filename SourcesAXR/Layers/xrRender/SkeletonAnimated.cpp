@@ -1,6 +1,7 @@
 //---------------------------------------------------------------------------
 #include 	"stdafx.h"
 #pragma hdrstop
+#include "../../xrEngine/MeshPaths.h"
 
 #include 	"SkeletonAnimated.h"
 
@@ -691,25 +692,14 @@ void CKinematicsAnimated::Load(const char* N, IReader *data, u32 dwFlags)
 	{
 		string_path	fn;
 
-		if (!FS.exist(fn, "$level$", _path))
+		if (!FindLevelMesh(fn, _path))
 		{
-			if (!FS.exist(fn, "$game_meshes$", _path))
-			{
-				FS_FileSet fset;
-				FS.file_list(fset, "$game_meshes$", FS_ListFiles, _path);
-
-				if (strstr(Core.Params, "-mfs_nfmc"))
-				{
-					FS.file_list(fset, "$game_meshes$", FS_ListFiles, _path); // FS_FileSet is actually a set )
-				}
-
-	#ifdef _EDITOR
-				Msg("!Can't find motion file '%s'.", _path);
-				return;
-	#else
-				Debug.fatal(DEBUG_INFO, "Can't find motion file '%s'.", _path);
-	#endif
-			}
+#ifdef _EDITOR
+			Msg("!Can't find motion file '%s'.", _path);
+			return;
+#else
+			Debug.fatal(DEBUG_INFO, "Can't find motion file '%s'.", _path);
+#endif
 		}
 		// Check compatibility
 		m_Motions.push_back(SMotionsSlot());
@@ -748,9 +738,11 @@ void CKinematicsAnimated::Load(const char* N, IReader *data, u32 dwFlags)
 			{
 				FS_FileSet fset;
 				FS.file_list(fset, "$game_meshes$", FS_ListFiles, nm);
+				if (FS.path_exist("$sdk_meshes$"))
+					FS.file_list(fset, "$sdk_meshes$", FS_ListFiles, nm);
 				FS.file_list(fset, "$level$", FS_ListFiles, nm);
 
-				m_Motions.reserve(fset.size() - 1);
+				m_Motions.reserve(m_Motions.size() + fset.size());
 
 				for (FS_FileSet::iterator it = fset.begin(); it != fset.end(); it++)
 					loadOMF((*it).name.c_str());
@@ -775,9 +767,11 @@ void CKinematicsAnimated::Load(const char* N, IReader *data, u32 dwFlags)
 			{
 				FS_FileSet fset;
 				FS.file_list(fset, "$game_meshes$", FS_ListFiles, nm);
+				if (FS.path_exist("$sdk_meshes$"))
+					FS.file_list(fset, "$sdk_meshes$", FS_ListFiles, nm);
 				FS.file_list(fset, "$level$", FS_ListFiles, nm);
 
-				m_Motions.reserve(fset.size() - 1);
+				m_Motions.reserve(m_Motions.size() + fset.size());
 
 				for (FS_FileSet::iterator it = fset.begin(); it != fset.end(); it++)
 					loadOMF((*it).name.c_str());

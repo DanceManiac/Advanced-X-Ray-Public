@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="Current" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Mixed|x64">
+      <Configuration>Mixed</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{3AF44A7B-63C5-478D-BA29-43407DC35957}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <ProjectName>xrAI</ProjectName>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <OutDir>$(MSBuildThisFileDirectory)..\..\..\OutputDirectory\Binaries\$(Configuration)\</OutDir>
+    <IntDir>$(MSBuildThisFileDirectory)..\..\..\OutputDirectory\Intermediate\$(Configuration)\SDK\xrAI\</IntDir>
+    <D3DXPath>$(MSBuildThisFileDirectory)..\..\packages\Microsoft.DXSDK.D3DX.9.29.952.8\build\native</D3DXPath>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <ExceptionHandling Condition="'$(Configuration)'=='Release'">false</ExceptionHandling>
+      <ExceptionHandling Condition="'$(Configuration)'!='Release'">Sync</ExceptionHandling>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)..\xrLCLight;$(D3DXPath)\include;$(MSBuildThisFileDirectory)..\..\..\SDK\include;$(MSBuildThisFileDirectory)..\..\3rd party\tracy\public;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>AI_COMPILER;WIN32;_WINDOWS;_SECURE_SCL=0;STRICT;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(Configuration)'=='Release'">NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(Configuration)'=='Mixed'">MIXED;DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(Configuration)'=='Debug'">DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+    </ClCompile>
+    <Link>
+      <ImportLibrary>$(MSBuildThisFileDirectory)..\..\..\OutputDirectory\Libraries\$(Configuration)\$(TargetName).lib</ImportLibrary>
+      <SubSystem>Windows</SubSystem>
+      <AdditionalLibraryDirectories>$(D3DXPath)\release\lib\x64;$(MSBuildThisFileDirectory)..\..\..\OutputDirectory\Libraries\$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>xrCore.lib;xrCDB.lib;xrLCLight.lib;winmm.lib;comctl32.lib;ole32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="compiler.cpp" />
+    <ClInclude Include="compiler.h" />
+    <ClCompile Include="compiler_light.cpp" />
+    <ClCompile Include="compiler_cover.cpp" />
+    <ClCompile Include="compiler_load.cpp" />
+    <ClCompile Include="compiler_save.cpp" />
+    <ClCompile Include="verify_level_graph.cpp" />
+    <ClInclude Include="AIMapExport.h" />
+    <ClInclude Include="cover_point.h" />
+    <ClInclude Include="cover_point_inline.h" />
+    <ClCompile Include="level_graph.cpp" />
+    <ClInclude Include="StdAfx.h" />
+    <ClInclude Include="level_graph.h" />
+    <ClInclude Include="..\LevelEditor\AI\level_graph_io.h" />
+    <ClCompile Include="xrAI.cpp" />
+    <ClCompile Include="..\Public\cl_log.cpp" />
+    <ClInclude Include="..\Public\BuildCForm.h" />
+    <ClCompile Include="..\LevelEditor\AI\level_graph.cpp">
+      <ObjectFileName>$(IntDir)editor_level_graph.obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\LevelEditor\AI\level_graph_vertex.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\xrCore\xrCore.vcxproj">
+      <Project>{A0F7D1FB-59A7-4717-A7E4-96F37E91998E}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\xrCDB\xrCDB.vcxproj">
+      <Project>{A19B1DF2-82EC-4364-8BDF-85D13A1C89B5}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\xrLCLight\xrLCLight.vcxproj">
+      <Project>{1A5D923F-BF5C-4E9A-9DE9-D17EDBBB4C01}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

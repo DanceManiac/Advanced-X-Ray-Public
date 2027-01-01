@@ -122,6 +122,9 @@ void CALifeSpawnRegistry::load				(IReader &file_stream, xrGUID *save_guid)
 	m_header.load				(*chunk);
 	chunk->close				();
 	R_ASSERT2					(!save_guid || (*save_guid == header().guid()),"Saved game doesn't correspond to the spawn : DELETE SAVED GAME!");
+#ifndef PRIQUEL
+	ai().PrepareSDKGameGraph(header().graph_guid());
+#endif
 
 	chunk						= file_stream.open_chunk(1);
 	m_spawns.load				(*chunk);

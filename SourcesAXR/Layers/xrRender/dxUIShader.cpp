@@ -1,5 +1,10 @@
 #include "stdafx.h"
 #include "dxUIShader.h"
+#ifdef USE_DX11
+#include "../../xrEngine/SDKMode.h"
+#include "ResourceManager.h"
+#include "dxRenderDeviceRender.h"
+#endif
 
 string_unordered_map<std::string, ref_shader> g_UIShadersCache;
 
@@ -30,7 +35,20 @@ void dxUIShader::create(LPCSTR sh, LPCSTR tex, bool no_cache)
 {
     if (no_cache)
     {
+#ifdef USE_DX11
+        static const bool Editor = IsSDKMode();
+        if (Editor && sh && !_strnicmp(sh, "effects\\wallmark", 16))
+        {
+            auto Resources = dxRenderDeviceRender::Instance().Resources;
+            if (Resources->_lua_HasShader(sh))
+            {
+                hShader._set(Resources->_lua_Create(sh, tex, true));
+                return;
+            }
+        }
+#endif
         hShader.create(sh, tex);
+
     }
     else
     {

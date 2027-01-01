@@ -381,6 +381,7 @@ public:
 	void					RenderClouds		();
 	void					RenderFlares		();
 	void					RenderLast			();
+    void PreviewRain(bool (*Pick)(const Fvector&, const Fvector&, float&), bool Collision, bool Roof);
 
 	bool					SetWeatherFX		(shared_str name);
 	bool					StartWeatherFXFromTime	(shared_str name, float time);

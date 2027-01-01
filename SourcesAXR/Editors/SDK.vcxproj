@@ -1,0 +1,959 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="Current" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Mixed|x64">
+      <Configuration>Mixed</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{5048A995-DCC7-47A2-A07D-16FB5C94859C}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <ProjectName>SDK</ProjectName>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <ConfigurationType Condition="'$(SDKCheckSources)'=='true'">Application</ConfigurationType>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <OutDir>$(MSBuildThisFileDirectory)..\..\OutputDirectory\Binaries\$(Configuration)\</OutDir>
+    <IntDir>$(MSBuildThisFileDirectory)..\..\OutputDirectory\Intermediate\$(Configuration)\SDK\</IntDir>
+    <D3DXPath>$(MSBuildThisFileDirectory)..\packages\Microsoft.DXSDK.D3DX.9.29.952.8\build\native</D3DXPath>
+    <TargetName>UnifiedEditor</TargetName>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(SDKCheckSources)'=='true'">
+    <IntDir>$(IntDir)Checks\</IntDir>
+    <TargetName>SDKSourceChecks</TargetName>
+    <OutDir>$(IntDir)</OutDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <WarningLevel>Level3</WarningLevel>
+      <AdditionalIncludeDirectories>$(D3DXPath)\include;$(MSBuildThisFileDirectory)..\..\SDK\include;$(MSBuildThisFileDirectory)..\3rd party\tracy\public;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <ExceptionHandling Condition="'$(Configuration)'=='Release'">false</ExceptionHandling>
+      <ExceptionHandling Condition="'$(Configuration)'!='Release'">Sync</ExceptionHandling>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <PreprocessorDefinitions>WIN32;_WINDOWS;_SECURE_SCL=0;STRICT;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(Configuration)'=='Release'">NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(Configuration)'=='Mixed'">INGAME_EDITOR;MIXED;DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(Configuration)'=='Debug'">INGAME_EDITOR;DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <AdditionalDependencies Condition="'$(SDKCheckSources)'=='true'">xrEProps.lib;xrEUI.lib;libvorbisfile_static.lib;libvorbis_static.lib;libogg_static.lib;d3d11.lib;d3dx11.lib;d3dcompiler.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <SubSystem Condition="'$(SDKCheckSources)'=='true'">Console</SubSystem>
+      <AdditionalDependencies Condition="'$(SDKCheckSources)'!='true'">AdvancedXRay.lib;xrSound.lib;libvorbis_static.lib;libogg_static.lib;xrParticles.lib;xrPhysics.lib;xrEProps.lib;xrEUI.lib;d3d11.lib;d3dx11.lib;d3dcompiler.lib;comdlg32.lib;shell32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <ImportLibrary>$(IntDir)$(TargetName).lib</ImportLibrary>
+      <AdditionalLibraryDirectories>$(D3DXPath)\release\lib\x64;$(MSBuildThisFileDirectory)..\..\OutputDirectory\Libraries\$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>xrCore.lib;xrAPI.lib;xrCDB.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+    <ProjectReference>
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+      <AdditionalProperties>SolutionDir=$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..'))</AdditionalProperties>
+    </ProjectReference>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClInclude Include="..\Include\xrSDKEntity.h" />
+    <ClInclude Include="xrECore\SDKProject.h" />
+    <ClInclude Include="ParticleEditor\ParticleLibrary.h" />
+    <ClInclude Include="ParticleEditor\UI_ParticleTools.h" />
+    <ClInclude Include="ParticleEditor\UI_ParticleMain.h" />
+    <ClCompile Include="ParticleEditor\UI_ParticleToolsProps.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Particle%(Filename).obj</ObjectFileName>
+      <PreprocessorDefinitions>XR_SDK_PARTICLES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="ParticleEditor\ParticleEffectEditor.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Particle%(Filename).obj</ObjectFileName>
+      <PreprocessorDefinitions>XR_SDK_PARTICLES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="ParticleEditor\ParticleGroupEditor.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Particle%(Filename).obj</ObjectFileName>
+      <PreprocessorDefinitions>XR_SDK_PARTICLES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="ParticleEditor\UI_ParticleTools.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <PreprocessorDefinitions Condition="'$(SDKCheckWorkspaces)'=='true'">SDK_CHECK_WORKSPACES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Particle%(Filename).obj</ObjectFileName>
+      <PreprocessorDefinitions>XR_SDK_PARTICLES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="ParticleEditor\UI_ParticleMain.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Particle%(Filename).obj</ObjectFileName>
+      <PreprocessorDefinitions>XR_SDK_PARTICLES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClInclude Include="ParticleEditor\UIMainForm.h" />
+    <ClCompile Include="ParticleEditor\UIMainForm.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Particle%(Filename).obj</ObjectFileName>
+      <PreprocessorDefinitions>XR_SDK_PARTICLES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="ParticleEditor\UILeftBarForm.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Particle%(Filename).obj</ObjectFileName>
+      <PreprocessorDefinitions>XR_SDK_PARTICLES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClInclude Include="ParticleEditor\UILeftBarForm.h" />
+    <ClCompile Include="ParticleEditor\UIRightBarForm.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Particle%(Filename).obj</ObjectFileName>
+      <PreprocessorDefinitions>XR_SDK_PARTICLES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClInclude Include="ParticleEditor\UIRightBarForm.h" />
+    <ClInclude Include="ParticleEditor\UITopBarForm.h" />
+    <ClCompile Include="ParticleEditor\UITopBarForm.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Particle%(Filename).obj</ObjectFileName>
+      <PreprocessorDefinitions>XR_SDK_PARTICLES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="ParticleEditor\UIMainMenuForm.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Particle%(Filename).obj</ObjectFileName>
+      <PreprocessorDefinitions>XR_SDK_PARTICLES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClInclude Include="ParticleEditor\UIMainMenuForm.h" />
+    <ClCompile Include="ParticleEditor\ParticleEditor.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Particle%(Filename).obj</ObjectFileName>
+      <PreprocessorDefinitions>XR_SDK_PARTICLES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClInclude Include="ParticleEditor\ParticleEffectActions.h" />
+    <ClInclude Include="ParticleEditor\ParticleActions.h" />
+    <ClCompile Include="ParticleEditor\ParticleEffectActionsImpl.cpp" />
+    <ClCompile Include="ParticleEditor\ParticleActionsRender.cpp" />
+    <ClCompile Include="..\xrParticles\noise.cpp" />
+    <ClInclude Include="ParticleEditor\stdafx.h" />
+    <None Include="Tests\CheckSources.ps1" />
+    <None Include="README.md" />
+    <ClInclude Include="ParticleEditor\ParticleLibraryDocument.h" />
+    <ClCompile Include="Tests\ParticleLibrary.cpp" Condition="'$(SDKCheckSources)'=='true'">
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)ParticleEditor;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>XR_SDK_PARTICLES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="ParticleEditor\ParticleActions.cpp">
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)ParticleEditor;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>XR_SDK_PARTICLES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="ParticleEditor\PSLibraryEditor.cpp">
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)ParticleEditor;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>XR_SDK_PARTICLES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="ParticleEditor\ParticleLibraryDocument.cpp">
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)ParticleEditor;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>XR_SDK_PARTICLES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="..\Layers\xrRender\ParticleEffectDef.cpp">
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)ParticleEditor;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>XR_SDK_PARTICLES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="..\Layers\xrRender\ParticleGroup.cpp">
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)ParticleEditor;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>XR_SDK_PARTICLES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClInclude Include="xrECore\Engine\EditorMotion.h" />
+    <ClInclude Include="xrECore\Editor\EditObject.h" />
+    <ClInclude Include="xrECore\Editor\EditMesh.h" />
+    <ClInclude Include="xrECore\Editor\pick_defs.h" />
+    <ClCompile Include="xrECore\Editor\EditMeshPick.cpp" />
+    <ClCompile Include="xrECore\Editor\EditMeshRender.cpp" />
+    <ClInclude Include="xrECore\Editor\EditorRenderDevice.h" />
+    <ClCompile Include="xrECore\Editor\EditorRenderDevice.cpp" />
+    <ClCompile Include="LevelEditor\Scene\Scene.cpp">
+      <PreprocessorDefinitions>XR_SDK_MOTION;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="xrECore\Editor\EditMeshIO.cpp">
+      <PreprocessorDefinitions>XR_SDK_MOTION;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="xrECore\Editor\bone.cpp">
+      <PreprocessorDefinitions>XR_SDK_MOTION;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="xrECore\Editor\EditObjectIO.cpp">
+      <PreprocessorDefinitions>XR_SDK_MOTION;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="xrECore\Editor\EditMeshSkin.cpp">
+      <PreprocessorDefinitions>XR_SDK_MOTION;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="xrECore\Editor\EditObjectSkin.cpp">
+      <PreprocessorDefinitions>XR_SDK_MOTION;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="xrECore\Editor\ExportObjectMotions.cpp">
+      <PreprocessorDefinitions>XR_SDK_MOTION;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="xrECore\Editor\EditObjectMotions.cpp">
+      <PreprocessorDefinitions>XR_SDK_MOTION;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="..\xrEngine\motion.cpp">
+      <PreprocessorDefinitions>XR_SDK_MOTION;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="..\xrEngine\Envelope.cpp">
+      <PreprocessorDefinitions>XR_SDK_MOTION;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="..\xrEngine\interp.cpp">
+      <PreprocessorDefinitions>XR_SDK_MOTION;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="..\xrEngine\SkeletonMotions.cpp">
+      <PreprocessorDefinitions>XR_SDK_MOTION;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="xrECore\SDKProject.cpp" />
+    <ClInclude Include="xrECore\Engine\xrGameMaterialLibraryInterface.h" />
+    <ClInclude Include="xrECore\Engine\xrGameMaterialLibraryEditors.h" />
+    <ClCompile Include="xrECore\Engine\xrGameMaterialLibraryInterface.cpp" />
+    <ClCompile Include="xrECore\Engine\xrGameMaterialLibraryEditors.cpp" />
+    <ClCompile Include="Tests\EditorMotions.cpp" Condition="'$(SDKCheckSources)'=='true'">
+      <PreprocessorDefinitions>XR_SDK_MOTION;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="Tests\CompilerJobs.cpp" Condition="'$(SDKCheckSources)'=='true'" />
+    <ClCompile Include="Tests\ProjectSources.cpp" Condition="'$(SDKCheckSources)'=='true'" />
+    <ClCompile Include="Tests\EditorForms.cpp" Condition="'$(SDKCheckSources)'=='true'">
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)xrEUI;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <ClInclude Include="LevelEditor\Scene\ESceneCustomOTool.h" />
+    <ClCompile Include="LevelEditor\Scene\ESceneCustomOTool.cpp" />
+    <ClInclude Include="LevelEditor\Scene\SpawnPoint.h" />
+    <ClInclude Include="LevelEditor\Scene\Sector.h" />
+    <ClInclude Include="LevelEditor\Scene\GroupObject.h" />
+    <ClCompile Include="LevelEditor\Scene\GroupObject.cpp" />
+    <ClInclude Include="LevelEditor\Scene\SceneResources.h" />
+    <ClCompile Include="LevelEditor\Scene\SceneResources.cpp" />
+    <ClCompile Include="LevelEditor\Scene\Sector.cpp" />
+    <ClInclude Include="LevelEditor\Editor\Tools\AIMap\AIMapPart.h" />
+    <ClInclude Include="LevelEditor\Editor\Tools\AIMap\ESceneAIMapTools_Export.h" />
+    <ClCompile Include="LevelEditor\Editor\Tools\AIMap\AIMapPart.cpp" />
+    <ClInclude Include="LevelEditor\Editor\Utils\iniStreamImpl.h" />
+    <ClCompile Include="LevelEditor\Editor\Utils\iniStreamImpl.cpp" />
+    <ClCompile Include="LevelEditor\Scene\SpawnPoint.cpp"><ObjectFileName>$(IntDir)SpawnPointData.obj</ObjectFileName></ClCompile>
+    <ClInclude Include="LevelEditor\Scene\WayPoint.h" />
+    <ClCompile Include="LevelEditor\Scene\WayPoint.cpp" />
+    <ClInclude Include="LevelEditor\Scene\BinaryScenePart.h" />
+    <ClInclude Include="LevelEditor\Scene\WallmarkPart.h" />
+    <ClInclude Include="LevelEditor\Scene\Scene.h" />
+    <ClInclude Include="LevelEditor\Editor\UI_LevelTools.h" />
+    <ClCompile Include="LevelEditor\Editor\UI_LevelTools.cpp" />
+    <ClCompile Include="LevelEditor\Editor\UI_LevelTools_Render.cpp" Condition="'$(SDKCheckSources)'!='true'" />
+    <ClInclude Include="LevelEditor\Editor\Utils\FS2.h" />
+    <ClInclude Include="LevelEditor\Editor\Utils\lwchunks.h" />
+    <ClCompile Include="LevelEditor\Editor\Entry\EditObjectExportLWO.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="xrECore\Editor\EditorChooseModels.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\UI\UIEditLibrary.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\UI\UIEditLibrary.h" />
+    <ClCompile Include="xrECore\Editor\UIImageEditorForm.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="xrECore\Editor\UIImageEditorForm.h" />
+    <ClCompile Include="xrECore\Editor\ImageManager.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="xrETools\ETools_cm.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="xrECore\Editor\SoundManager.h" />
+    <ClCompile Include="xrECore\Editor\SoundManager.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="Tests\EditorSound.cpp" Condition="'$(SDKCheckSources)'=='true'" />
+    <ClCompile Include="Tests\CompilerErrors.cpp" Condition="'$(SDKCheckSources)'=='true'" />
+    <ClCompile Include="LevelEditor\Scene\SceneCompilerErrors.cpp" />
+    <ClInclude Include="LevelEditor\Scene\SceneCompilerErrors.h" />
+    <ClCompile Include="xrETools\ogg_enc.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="xrECore\Editor\UISoundEditorForm.h" />
+    <ClCompile Include="xrECore\Editor\UISoundEditorForm.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="xrECore\Editor\UIMinimapEditorForm.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="xrECore\Editor\UIMinimapEditorForm.h" />
+    <ClCompile Include="xrECore\Editor\UIAboutForm.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="xrECore\Editor\UIAboutForm.h" />
+    <ClInclude Include="xrECore\Editor\UIEditLightAnimForm.h" />
+    <ClCompile Include="xrECore\Editor\UIEditLightAnimForm.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Scene\SceneClipboard.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\LevelEditor.h" />
+    <ClInclude Include="LevelEditor\WorkspaceChecks.inl" />
+    <ClCompile Include="LevelEditor\LevelEditor.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <PreprocessorDefinitions Condition="'$(SDKCheckWorkspaces)'=='true'">SDK_CHECK_WORKSPACES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="xrECore\Editor\ImageManagerLOD.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="ParticleEditor\ParticleActionProps.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Scene\LEPhysics.h" />
+    <ClCompile Include="LevelEditor\Scene\LEPhysicsSimulation.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Tools\StaticObject\ESceneObjectToolsExportBreakable.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="xrECore\Editor\GeometryCollector.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="xrECore\Editor\GeometryCollector.h" />
+    <ClInclude Include="LevelEditor\Editor\Utils\GeometryPartExtractor.h" />
+    <ClCompile Include="LevelEditor\Editor\Utils\GeometryPart.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="xrECore\Editor\ExportObjectOGF.h" />
+    <ClCompile Include="xrECore\Editor\ExportObjectOGF.cpp">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <PreprocessorDefinitions>XR_SDK_MOTION;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="xrECore\Editor\ExportObjectOGFCalculateTB.cpp">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <PreprocessorDefinitions>XR_SDK_MOTION;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClInclude Include="xrECore\Editor\itterate_adjacents.h" />
+    <ClInclude Include="xrECore\Editor\itterate_adjacents_dynamic.h" />
+    <ClInclude Include="xrECore\Editor\face_smoth_flags.h" />
+    <ClCompile Include="xrECore\Editor\EditMeshNormals.cpp">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <PreprocessorDefinitions>XR_SDK_MOTION;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="xrECore\Editor\ExportActorSkeleton.cpp">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <PreprocessorDefinitions>XR_SDK_MOTION;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="xrETools\PropSlimTools.cpp">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)xrETools;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="xrETools\object.cpp">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)xrETools;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="xrETools\object_sliding.cpp">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)xrETools;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="xrQSlim\MxQMetric.cpp">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)xrETools;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="xrQSlim\MxMatrix.cpp">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)xrETools;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="xrQSlim\mixmops.cpp">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)xrETools;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Layers\xrRender\NvTriStrip.cpp">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)xrETools;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Layers\xrRender\NvTriStripObjects.cpp">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)xrETools;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Layers\xrRender\VertexCache.cpp">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)xrETools;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Layers\xrRender\xrStripify.cpp">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)xrETools;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Utils\GeometryPartExtractor.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="xrECore\Editor\ExportSkeleton.h" />
+    <ClCompile Include="xrECore\Editor\ExportSkeleton.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="xrECore\Editor\ExportSkeletonCalculateTB.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="Public\NVMeshMender.h" />
+    <ClCompile Include="Public\NVMeshMenderTwo.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="Public\mender_input_output.h" />
+    <ClCompile Include="LevelEditor\Editor\Builder\BuilderCore.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Builder\Builder.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Builder\BuilderGame.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Builder\BuilderLTX.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Builder\BuilderOGF.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Builder\BuilderLODs.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Builder\BuilderLODs.h" />
+    <ClInclude Include="LevelEditor\Scene\mesh_data.h" />
+    <ClInclude Include="LevelEditor\Scene\CFromBuilder.h" />
+    <ClCompile Include="LevelEditor\Scene\CFromBuilder.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Utils\Gizmo\IM_Manipulator.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\UI_LevelSave.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Scene\LevelSave.h" />
+    <ClCompile Include="LevelEditor\UI\UIMainMenuForm.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Utils\LevelPreferences.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Tools\Group\ESceneGroupToolsIO.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Scene\SceneSummaryInfo.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="xrECore\Editor\UIWeatherPropForm.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Scene\DetailPart.h" />
+    <ClCompile Include="LevelEditor\Scene\Scene_Tools.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Tools\Details\ESceneDOTools.h" />
+    <ClCompile Include="LevelEditor\Editor\Tools\Details\ESceneDOTools.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Tools\Details\ESceneDOTools_Controls.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Tools\Details\ESceneDOTools_Generate.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Tools\Details\ESceneDOTools_Pick.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\UI\UIDOShuffle.h" />
+    <ClCompile Include="LevelEditor\UI\UIDOShuffle.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\UI\UIDOOneColor.h" />
+    <ClCompile Include="LevelEditor\UI\UIDOOneColor.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\UI\Tools\UIDOTool.h" />
+    <ClCompile Include="LevelEditor\UI\Tools\UIDOTool.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Utils\Custom2DProjector.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Utils\Custom2DProjector.h" />
+    <ClInclude Include="xrECore\Editor\DetailManager.h" />
+    <ClInclude Include="xrECore\Editor\IRenderDetailModel.h" />
+    <ClInclude Include="xrECore\Editor\DetailModel.h" />
+    <ClCompile Include="xrECore\Editor\DetailModel.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="xrECore\Editor\DetailManager_CACHE.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="xrECore\Editor\DetailManager_Decompress.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="xrECore\Editor\DetailManager.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="xrECore\Editor\EDetailModel.h" />
+    <ClCompile Include="xrECore\Editor\EDetailModel.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="xrECore\Editor\ImageManager.h" />
+    <ClCompile Include="xrECore\Editor\ImageManagerDO.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Tools\AIMap\ESceneAIMapTools_MotionSimulator.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Tools\AIMap\ESceneAIMapTools_Generate.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Tools\AIMap\ESceneAIMapTools_Render.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Tools\AIMap\ESceneAIMapTools_Pick.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Tools\AIMap\ESceneAIMapTools_Export.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Tools\AIMap\ESceneAIMapTools_Controls.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Tools\AIMap\ESceneAIMapTools.h" />
+    <ClCompile Include="LevelEditor\Editor\Tools\AIMap\ESceneAIMapTools.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Tools\AIMap\ESceneAIMapControls.h" />
+    <ClCompile Include="LevelEditor\Editor\Tools\AIMap\ESceneAIMapControls.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\UI\Tools\UIAIMapTool.h" />
+    <ClCompile Include="LevelEditor\UI\Tools\UIAIMapTool.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="xrETools\ETools.h" />
+    <ClCompile Include="xrETools\Intersect.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="xrETools\Intersect.h" />
+    <ClCompile Include="LevelEditor\Editor\Entry\Spawn\SpawnPoint.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Tools\Spawn\ESceneSpawnToolsIO.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Tools\Spawn\ESceneSpawnTools.h" />
+    <ClCompile Include="LevelEditor\Editor\Tools\Spawn\ESceneSpawnTools.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Tools\Spawn\ESceneSpawnControls.h" />
+    <ClCompile Include="LevelEditor\Editor\Tools\Spawn\ESceneSpawnControls.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Entry\Spawn\SpawnPoint.h" />
+    <ClInclude Include="LevelEditor\UI\Tools\UISpawnTool.h" />
+    <ClCompile Include="LevelEditor\UI\Tools\UISpawnTool.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="xrECore\Editor\PhysicsShellHolderEditorBase.h" />
+    <ClCompile Include="xrECore\Editor\PhysicsShellHolderEditorBase.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="xrECore\Editor\ShaderNames.h" />
+    <ClCompile Include="LevelEditor\Editor\Builder\BuilderRemote.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Engine\communicate.h" />
+    <ClInclude Include="LevelEditor\Editor\Builder\Builder.h" />
+    <ClInclude Include="LevelEditor\Editor\Tools\Wallmark\ESceneWallmarkTools.h" />
+    <ClCompile Include="LevelEditor\Editor\Tools\Wallmark\ESceneWallmarkTools.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Tools\Wallmark\ESceneWallmarkControls.h" />
+    <ClCompile Include="LevelEditor\Editor\Tools\Wallmark\ESceneWallmarkControls.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\UI\Tools\UIGroupTool.h" />
+    <ClCompile Include="LevelEditor\UI\Tools\UIGroupTool.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Tools\Group\ESceneGroupTools.h" />
+    <ClCompile Include="LevelEditor\Editor\Tools\Group\ESceneGroupTools.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Tools\Group\ESceneGroupControls.h" />
+    <ClCompile Include="LevelEditor\Editor\Tools\Group\ESceneGroupControls.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Entry\Group\GroupObjectUtils.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Entry\Group\GroupObject.h" />
+    <ClCompile Include="LevelEditor\Editor\Entry\Group\GroupObject.cpp" Condition="'$(SDKCheckSources)'!='true'"><ObjectFileName>$(IntDir)EditorGroup.obj</ObjectFileName><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Utils\portalutils.h" />
+    <ClCompile Include="LevelEditor\Editor\Utils\portalutils.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\UI\Tools\UISectorTool.h" />
+    <ClCompile Include="LevelEditor\UI\Tools\UISectorTool.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Tools\Sector\ESceneSectorToolsIO.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Tools\Sector\ESceneSectorTools.h" />
+    <ClCompile Include="LevelEditor\Editor\Tools\Sector\ESceneSectorTools.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Tools\Sector\ESceneSectorControls.h" />
+    <ClCompile Include="LevelEditor\Editor\Tools\Sector\ESceneSectorControls.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Entry\Sector\sector.h" />
+    <ClCompile Include="LevelEditor\Editor\Entry\Sector\sector.cpp" Condition="'$(SDKCheckSources)'!='true'"><ObjectFileName>$(IntDir)EditorSector.obj</ObjectFileName><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\UI\Tools\UIPortalTool.h" />
+    <ClCompile Include="LevelEditor\UI\Tools\UIPortalTool.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Tools\Portal\EScenePortalToolsIO.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Tools\Portal\EScenePortalTools.h" />
+    <ClCompile Include="LevelEditor\Editor\Tools\Portal\EScenePortalTools.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Tools\Portal\EScenePortalControls.h" />
+    <ClCompile Include="LevelEditor\Editor\Tools\Portal\EScenePortalControls.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Entry\Portal\portal.h" />
+    <ClCompile Include="LevelEditor\Editor\Entry\Portal\portal.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="FreeMagic\MgcMath.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="FreeMagic\MgcEigen.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="FreeMagic\MgcLinearSystem.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="FreeMagic\MgcVector2.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="FreeMagic\MgcVector3.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="FreeMagic\MgcConvexHull2D.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="FreeMagic\MgcAppr3DPlaneFit.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\UI\Tools\UILightTool.h" />
+    <ClCompile Include="LevelEditor\UI\Tools\UILightTool.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Tools\Light\ESceneLightToolsIO.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Tools\Light\ESceneLightTools.h" />
+    <ClCompile Include="LevelEditor\Editor\Tools\Light\ESceneLightTools.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Entry\Light\ELight_props.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Entry\Light\ELight_IO.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Entry\Light\ELight.h" />
+    <ClCompile Include="LevelEditor\Editor\Entry\Light\ELight.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Tools\WayPoint\ESceneWayToolsIO.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Tools\WayPoint\ESceneWayTools.h" />
+    <ClCompile Include="LevelEditor\Editor\Tools\WayPoint\ESceneWayTools.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Tools\WayPoint\ESceneWayControls.h" />
+    <ClCompile Include="LevelEditor\Editor\Tools\WayPoint\ESceneWayControls.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Entry\WayPoint\WayPoint.h" />
+    <ClCompile Include="LevelEditor\Editor\Entry\WayPoint\WayPoint.cpp" Condition="'$(SDKCheckSources)'!='true'"><ObjectFileName>$(IntDir)WayPointControls.obj</ObjectFileName><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\UI\Tools\UIWayTool.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\UI\Tools\UIWayTool.h" />
+    <ClInclude Include="LevelEditor\Editor\Tools\FogVolume\ESceneFogVolumeTools.h" />
+    <ClCompile Include="LevelEditor\Editor\Tools\FogVolume\ESceneFogVolumeTools.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\UI\Tools\UIFogVolTool.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\UI\Tools\UIFogVolTool.h" />
+    <ClInclude Include="LevelEditor\UI\Tools\UIParticlesTool.h" />
+    <ClCompile Include="LevelEditor\UI\Tools\UIParticlesTool.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Tools\Particles\EScenePSToolsIO.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Tools\Particles\EScenePSTools.h" />
+    <ClCompile Include="LevelEditor\Editor\Tools\Particles\EScenePSTools.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Tools\Particles\EScenePSControls.h" />
+    <ClCompile Include="LevelEditor\Editor\Tools\Particles\EScenePSControls.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Entry\Particles\EParticlesObject.h" />
+    <ClCompile Include="LevelEditor\Editor\Entry\Particles\EParticlesObject.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="..\Layers\xrRender\du_box.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalIncludeDirectories>$(ProjectDir)xrEProps;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>ECORE_API=;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Utils\SoundManager_LE.h" />
+    <ClCompile Include="LevelEditor\Editor\Utils\SoundManager_LE.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Tools\Sound\ESceneSoundSrcToolsIO.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Tools\Sound\ESceneSoundSrcTools.h" />
+    <ClCompile Include="LevelEditor\Editor\Tools\Sound\ESceneSoundSrcTools.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Tools\Sound\ESceneSoundEnvToolsIO.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Tools\Sound\ESceneSoundEnvTools.h" />
+    <ClCompile Include="LevelEditor\Editor\Tools\Sound\ESceneSoundEnvTools.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Entry\Sound\ESound_Source.h" />
+    <ClCompile Include="LevelEditor\Editor\Entry\Sound\ESound_Source.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Entry\Sound\ESound_Environment.h" />
+    <ClCompile Include="LevelEditor\Editor\Entry\Sound\ESound_Environment.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Entry\Glow\glow.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Entry\Glow\glow.h" />
+    <ClCompile Include="LevelEditor\Editor\Tools\Glow\ESceneGlowTools.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Tools\Glow\ESceneGlowTools.h" />
+    <ClCompile Include="LevelEditor\Editor\Tools\Glow\ESceneGlowToolsIO.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Entry\Shape\EShape.h" />
+    <ClCompile Include="LevelEditor\Editor\Entry\Shape\EShape.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\UI\Tools\UIShapeTool.h" />
+    <ClCompile Include="LevelEditor\UI\Tools\UIShapeTool.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Tools\Shape\ESceneShapeTools.h" />
+    <ClCompile Include="LevelEditor\Editor\Tools\Shape\ESceneShapeTools.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Tools\Shape\ESceneShapeToolsIO.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Tools\Shape\ESceneShapeControls.h" />
+    <ClCompile Include="LevelEditor\Editor\Tools\Shape\ESceneShapeControls.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\UI\Tools\UIObjectTool.h" />
+    <ClCompile Include="LevelEditor\UI\Tools\UIObjectTool.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Tools\StaticObject\ESceneObjectTools.h" />
+    <ClCompile Include="LevelEditor\Editor\Tools\StaticObject\ESceneObjectTools.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Tools\StaticObject\ESceneObjectToolsIO.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Tools\StaticObject\ESceneObjectControls.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Tools\StaticObject\ESceneObjectControls.h" />
+    <ClInclude Include="LevelEditor\Editor\Entry\StaticObject\SceneObject.h" />
+    <ClCompile Include="LevelEditor\Editor\Entry\StaticObject\SceneObject.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Entry\StaticObject\SceneObjectIO.cpp" Condition="'$(SDKCheckSources)'!='true'"><ObjectFileName>$(IntDir)StaticObjectIO.obj</ObjectFileName><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Tools\Base\ESceneCustomOToolsIO.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Scene\SceneObjectIO.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Entry\CustomObjectAnimation.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Tools\Base\ESceneDummyTools.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Tools\Base\ESceneDummyTools.h" />
+    <ClCompile Include="LevelEditor\Editor\Entry\CustomObjectLE.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Scene\SceneUtil.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\UI\UITopBarForm.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\UI_LevelMainCommand.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\UI\ObjectList\UIObjectList.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\UI\ObjectList\UIObjectListItem.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Tools\Base\ESceneCustomOTools.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Scene\SceneSnap.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Entry\CustomObject.h" />
+    <ClCompile Include="LevelEditor\Editor\Entry\CustomObject.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Tools\Base\ESceneCustomOTools.h" />
+    <ClInclude Include="LevelEditor\Scene\SceneSummaryInfo.h" />
+    <ClCompile Include="LevelEditor\Editor\UI_LevelTools_Controls.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Scene\SceneSelection.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\UI\UILeftBarForm.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\Editor\Tools\Base\ESceneCustomMTools.h" />
+    <ClInclude Include="LevelEditor\Editor\Tools\Base\ESceneControlsCustom.h" />
+    <ClCompile Include="LevelEditor\Editor\Tools\Base\ESceneCustomMTools.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Tools\Base\ESceneCustomMToolsControls.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="LevelEditor\Editor\Tools\Base\ESceneControlsCustom.cpp" Condition="'$(SDKCheckSources)'!='true'"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClInclude Include="LevelEditor\UI\Tools\UIToolCustom.h" />
+    <ClCompile Include="xrECore\Editor\UI_MainCommand_View.cpp" Condition="'$(SDKCheckSources)'!='true'" />
+    <ClInclude Include="LevelEditor\Scene\LevelOptions.h" />
+    <ClCompile Include="LevelEditor\Scene\LevelOptions.cpp" />
+    <ClCompile Include="LevelEditor\Scene\SceneProperties.cpp" />
+    <ClCompile Include="LevelEditor\Scene\SceneIO.cpp" />
+    <ClCompile Include="LevelEditor\Scene\LEPhysics.cpp" />
+    <ClCompile Include="LevelEditor\Scene\SceneObjectSurfaces.cpp" />
+    <ClInclude Include="xrECore\Editor\LibraryHistory.h" />
+    <ClInclude Include="xrECore\Editor\EThumbnail.h" />
+    <ClInclude Include="xrECore\Editor\ELog.h" />
+    <ClInclude Include="xrECore\Editor\UILogForm.h" />
+    <ClCompile Include="xrECore\Editor\UILogForm.cpp" Condition="'$(SDKCheckSources)'!='true'" />
+    <ClCompile Include="xrECore\Editor\ELog.cpp" Condition="'$(SDKCheckSources)'!='true'" />
+    <ClCompile Include="xrECore\Editor\EThumbnailSound.cpp" Condition="'$(SDKCheckSources)'!='true'" />
+    <ClInclude Include="..\xrGame\ai_sounds_tokens.inl" />
+    <ClCompile Include="xrECore\Editor\UIRenderTarget.cpp" />
+    <ClInclude Include="LevelEditor\UI\UILPropertiesFrom.h" />
+    <ClCompile Include="LevelEditor\UI\UILPropertiesFrom.cpp">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <ClInclude Include="LevelEditor\UI\UIWorldPropertiesFrom.h" />
+    <ClCompile Include="LevelEditor\UI\UIWorldPropertiesFrom.cpp">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <ClInclude Include="LevelEditor\UI\UIPropertiesModal.h" />
+    <ClCompile Include="LevelEditor\UI\UIPropertiesModal.cpp">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <ClInclude Include="LevelEditor\UI\UIMainForm.h" />
+    <ClInclude Include="LevelEditor\UI\UILeftBarForm.h" />
+    <ClInclude Include="LevelEditor\UI\UITopBarForm.h" />
+    <ClInclude Include="LevelEditor\UI\UIMainMenuForm.h" />
+    <ClInclude Include="LevelEditor\UI\ObjectList\UIObjectListItem.h" />
+    <ClInclude Include="LevelEditor\UI\ObjectList\UIObjectList.h" />
+    <ClInclude Include="LevelEditor\Editor\Utils\LevelPreferences.h" />
+    <ClInclude Include="LevelEditor\Editor\Utils\Gizmo\IM_Manipulator.h" />
+    <ClInclude Include="LevelEditor\Editor\Tools\ESceneClassList.h" />
+    <ClInclude Include="LevelEditor\Editor\UI_LevelMain.h" />
+    <ClInclude Include="LevelEditor\Editor\Utils\Cursor3D.h" />
+    <ClCompile Include="LevelEditor\Editor\UI_LevelMain.cpp" Condition="'$(SDKCheckSources)'!='true'" />
+    <ClCompile Include="LevelEditor\Editor\Utils\Cursor3D.cpp" Condition="'$(SDKCheckSources)'!='true'" />
+    <ClInclude Include="xrECore\Editor\UIWeatherPropForm.h" />
+    <ClInclude Include="xrECore\Editor\EditorTexture.h" />
+    <ClCompile Include="xrECore\Editor\EditorTexture.cpp" />
+    <ClInclude Include="xrECore\Editor\EditorChooseEvents.h" />
+    <ClCompile Include="LevelEditor\UI\UIMainForm.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <ClInclude Include="xrECore\Editor\UI_ToolsCustom.h" />
+    <ClCompile Include="xrECore\Editor\UI_ToolsCustom.cpp" Condition="'$(SDKCheckSources)'!='true'" />
+    <ClInclude Include="xrECore\Editor\UI_MainCommand.h" />
+    <ClInclude Include="..\Include\xrSDKViewport.h" />
+    <ClInclude Include="xrECore\Editor\EditorPreferences.h" />
+    <ClCompile Include="xrECore\Editor\EditorPreferences.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <ClInclude Include="xrECore\Editor\ui_main.h" />
+    <ClInclude Include="xrECore\Editor\UIRenderForm.h" />
+    <ClCompile Include="xrECore\Editor\UI_MainCommand.cpp" />
+    <ClCompile Include="xrECore\Editor\ui_main.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <ClCompile Include="xrECore\Editor\UIRenderForm.cpp" Condition="'$(SDKCheckSources)'!='true'" />
+    <ClInclude Include="xrECore\Editor\UI_Camera.h" />
+    <ClInclude Include="xrECore\Editor\UIMoveToForm.h" />
+    <ClCompile Include="xrECore\Editor\UI_Camera.cpp" Condition="'$(SDKCheckSources)'!='true'" />
+    <ClCompile Include="xrECore\Editor\UIMoveToForm.cpp" Condition="'$(SDKCheckSources)'!='true'" />
+    <ClCompile Include="xrECore\Editor\EThumbnail.cpp" />
+    <ClCompile Include="..\xrCore\Spheremap\stb_image.cpp" />
+    <ClCompile Include="..\Layers\xrRender\tga.cpp"><AdditionalIncludeDirectories>$(ProjectDir)..\xrCore;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
+    <ClInclude Include="xrECore\Engine\Image.h" />
+    <ClCompile Include="xrECore\Engine\Image.cpp" />
+    <ClCompile Include="LevelEditor\Editor\Builder\BuilderProject.cpp" />
+    <ClInclude Include="LevelEditor\AI\level_graph_editor.h" />
+    <ClInclude Include="LevelEditor\AI\level_graph_io.h" />
+    <ClCompile Include="LevelEditor\AI\level_graph_editor.cpp" />
+    <ClInclude Include="LevelEditor\AI\game_graph_builder.h" />
+    <ClInclude Include="LevelEditor\AI\game_graph_builder_inline.h" />
+    <ClCompile Include="LevelEditor\AI\game_graph_builder.cpp">
+      <ForceConformanceInForLoopScope>false</ForceConformanceInForLoopScope>
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)..\xrServerEntities;$(MSBuildThisFileDirectory)..\xrGame;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClInclude Include="LevelEditor\AI\game_graph_space.h" />
+    <ClInclude Include="LevelEditor\AI\level_graph.h" />
+    <ClCompile Include="LevelEditor\AI\level_graph.cpp" />
+    <ClInclude Include="LevelEditor\AI\level_graph_space.h" />
+    <ClInclude Include="LevelEditor\AI\level_graph_inline.h" />
+    <ClInclude Include="LevelEditor\AI\level_graph_vertex_inline.h" />
+    <ClInclude Include="LevelEditor\AI\game_graph.h" />
+    <ClInclude Include="LevelEditor\AI\game_graph_inline.h" />
+    <ClInclude Include="LevelEditor\AI\game_level_cross_table.h" />
+    <ClInclude Include="LevelEditor\AI\game_level_cross_table_inline.h" />
+    <ClCompile Include="LevelEditor\AI\game_graph.cpp" />
+    <ClCompile Include="LevelEditor\AI\game_level_cross_table.cpp" />
+    <ClCompile Include="LevelEditor\AI\level_graph_vertex.cpp" />
+    <ClInclude Include="LevelEditor\NativeSpawnChecks.inl" />
+    <ClInclude Include="LevelEditor\AI\SpawnBuild.h" />
+    <ClCompile Include="LevelEditor\AI\SpawnBuild.cpp">
+      <ForceConformanceInForLoopScope>false</ForceConformanceInForLoopScope>
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)..\xrServerEntities;$(MSBuildThisFileDirectory)..\xrGame;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClInclude Include="LevelEditor\AI\SoCSpawnFiles.h" />
+    <ClCompile Include="LevelEditor\AI\SoCSpawnFiles.cpp" />
+    <ClInclude Include="LevelEditor\AI\game_graph_editor.h" />
+    <ClCompile Include="LevelEditor\AI\game_graph_editor.cpp" />
+    <ClCompile Include="LevelEditor\AI\patrol_point.cpp">
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)..\xrServerEntities;$(MSBuildThisFileDirectory)..\xrGame;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClInclude Include="LevelEditor\AI\patrol_point.h" />
+    <ClInclude Include="LevelEditor\AI\patrol_point_inline.h" />
+    <ClCompile Include="LevelEditor\AI\patrol_path.cpp">
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)..\xrServerEntities;$(MSBuildThisFileDirectory)..\xrGame;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClInclude Include="LevelEditor\AI\patrol_path.h" />
+    <ClInclude Include="LevelEditor\AI\patrol_path_inline.h" />
+    <ClCompile Include="LevelEditor\AI\patrol_path_storage.cpp">
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)..\xrServerEntities;$(MSBuildThisFileDirectory)..\xrGame;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClInclude Include="LevelEditor\AI\patrol_path_storage.h" />
+    <ClInclude Include="LevelEditor\AI\patrol_path_storage_inline.h" />
+    <ClInclude Include="LevelEditor\AI\graph_engine_editor.h" />
+    <ClInclude Include="LevelEditor\AI\graph_engine_editor_inline.h" />
+    <ClInclude Include="LevelEditor\AI\graph_engine_editor_space.h" />
+    <ClInclude Include="LevelEditor\AI\game_level_cross_table_editor.h" />
+    <ClCompile Include="LevelEditor\AI\game_level_cross_table_editor.cpp" />
+    <ClInclude Include="LevelEditor\AI\path_manager.h" />
+    <ClInclude Include="LevelEditor\AI\path_manager_generic.h" />
+    <ClInclude Include="LevelEditor\AI\path_manager_generic_inline.h" />
+    <ClInclude Include="LevelEditor\AI\path_manager_params.h" />
+    <ClInclude Include="LevelEditor\AI\path_manager_params_flooder.h" />
+    <ClInclude Include="LevelEditor\AI\path_manager_params_straight_line.h" />
+    <ClInclude Include="LevelEditor\AI\path_manager_game.h" />
+    <ClInclude Include="LevelEditor\AI\path_manager_game_inline.h" />
+    <ClInclude Include="LevelEditor\AI\path_manager_game_level.h" />
+    <ClInclude Include="LevelEditor\AI\path_manager_game_level_inline.h" />
+    <ClInclude Include="LevelEditor\AI\path_manager_level.h" />
+    <ClInclude Include="LevelEditor\AI\path_manager_level_inline.h" />
+    <ClInclude Include="LevelEditor\AI\path_manager_level_flooder.h" />
+    <ClInclude Include="LevelEditor\AI\path_manager_level_flooder_inline.h" />
+    <ClInclude Include="LevelEditor\AI\path_manager_level_straight_line.h" />
+    <ClInclude Include="LevelEditor\AI\path_manager_level_straight_line_inline.h" />
+    <ClInclude Include="LevelEditor\AI\path_manager_params_game_level.h" />
+    <ClCompile Include="xrECore\Editor\EThumbnailTexture.cpp" />
+    <ClCompile Include="xrECore\Editor\ETextureParams.cpp"><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="xrECore\Editor\EditorChooseEvents.cpp">
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)ParticleEditor;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>XR_SDK_PARTICLES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="xrECore\Editor\EThumbnailObject.cpp" />
+    <ClCompile Include="xrECore\Editor\EThumbnailGroup.cpp" />
+    <ClCompile Include="..\xrEngine\xrHemisphere.cpp" />
+    <ClInclude Include="LevelEditor\Editor\Entry\Light\LightDefs.h" />
+    <ClInclude Include="LevelEditor\Editor\Builder\BuilderStat.h" />
+    <ClCompile Include="..\xrEngine\xrImage_Resampler.cpp">
+      <PreprocessorDefinitions>XR_SDK_THUMBNAILS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClInclude Include="xrECore\Editor\UIEditLightAnim.h" />
+    <ClCompile Include="xrECore\Editor\UIEditLightAnim.cpp" />
+    <ClCompile Include="..\xrEngine\LightAnimLibrary.cpp">
+      <PreprocessorDefinitions>XR_SDK_LIGHT_ANIM;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClInclude Include="ShaderEditor\stdafx.h" />
+    <ClInclude Include="ShaderEditor\EditorBlender.h" />
+    <ClCompile Include="ShaderEditor\EditorBlender.cpp" />
+    <ClCompile Include="..\Layers\xrRender\SH_Constant.cpp">
+      <PreprocessorDefinitions>XR_SDK_SHADER_LIBRARY;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(ProjectDir)ShaderEditor;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Layers\xrRender\SH_Matrix.cpp">
+      <PreprocessorDefinitions>XR_SDK_SHADER_LIBRARY;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(ProjectDir)ShaderEditor;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Layers\xrRender\blenders\Blender.cpp">
+      <PreprocessorDefinitions>XR_SDK_SHADER_LIBRARY;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(ProjectDir)ShaderEditor;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClInclude Include="ShaderEditor\SHToolsInterface.h" />
+    <ClCompile Include="ShaderEditor\SHToolsInterface.cpp" />
+    <ClInclude Include="ShaderEditor\SHSoundEnvTools.h" />
+    <ClInclude Include="ShaderEditor\SHGameMtlTools.h" />
+    <ClCompile Include="ShaderEditor\SHSoundEnvTools.cpp" />
+    <ClCompile Include="ShaderEditor\SHGameMtlTools.cpp" />
+    <ClCompile Include="..\xrSound\SoundRender_Environment.cpp" />
+    <ClInclude Include="ShaderEditor\SHPanel.h" />
+    <ClCompile Include="ShaderEditor\SHPanel.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Shader%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClInclude Include="ShaderEditor\UI_shadertools.h" />
+    <ClInclude Include="ShaderEditor\ui_shadermain.h" />
+    <ClInclude Include="ShaderEditor\SHCompilerPanel.h" />
+    <ClCompile Include="ShaderEditor\SHCompilerPanel.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Shader%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClInclude Include="ShaderEditor\SHSoundEnvPanel.h" />
+    <ClCompile Include="ShaderEditor\SHSoundEnvPanel.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Shader%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="ShaderEditor\SHCompilerPanelProperties.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Shader%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClInclude Include="ShaderEditor\SHGameMtlPanel.h" />
+    <ClCompile Include="ShaderEditor\SHGameMtlPanel.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Shader%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClInclude Include="ShaderEditor\SHGameMtlPairTools.h" />
+    <ClCompile Include="ShaderEditor\SHGameMtlPairTools.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Shader%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="ShaderEditor\SHGameMtlProperties.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Shader%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="ShaderEditor\ShaderEditor.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Shader%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="ShaderEditor\ui_shadermain.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Shader%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClInclude Include="ShaderEditor\UILeftBarForm.h" />
+    <ClCompile Include="ShaderEditor\UILeftBarForm.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Shader%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClInclude Include="ShaderEditor\UIMainForm.h" />
+    <ClCompile Include="ShaderEditor\UIMainForm.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Shader%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClInclude Include="ShaderEditor\UIMainMenuForm.h" />
+    <ClCompile Include="ShaderEditor\UIMainMenuForm.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Shader%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClInclude Include="ShaderEditor\UIRightBarForm.h" />
+    <ClCompile Include="ShaderEditor\UIRightBarForm.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Shader%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClInclude Include="ShaderEditor\UITopBarForm.h" />
+    <ClCompile Include="ShaderEditor\UITopBarForm.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Shader%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="ShaderEditor\UI_shadertools.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <PreprocessorDefinitions Condition="'$(SDKCheckWorkspaces)'=='true'">SDK_CHECK_WORKSPACES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Shader%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClInclude Include="ShaderEditor\SHEngineTools.h" />
+    <ClCompile Include="ShaderEditor\SHEngineToolsProperties.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Shader%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="ShaderEditor\SHEngineTools.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Shader%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="ActorEditor\ActorEditor.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Actor%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClInclude Include="ActorEditor\stdafx.h" />
+    <ClInclude Include="ActorEditor\UI_ActorMain.h" />
+    <ClInclude Include="ActorEditor\UI_ActorTools.h" />
+    <ClInclude Include="ActorEditor\UIBoneForm.h" />
+    <ClCompile Include="ActorEditor\UIBoneForm.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Actor%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClInclude Include="ActorEditor\UIKeyForm.h" />
+    <ClCompile Include="ActorEditor\UIKeyForm.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Actor%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClInclude Include="ActorEditor\UILeftBarForm.h" />
+    <ClCompile Include="ActorEditor\UILeftBarForm.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Actor%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClInclude Include="ActorEditor\UIMainForm.h" />
+    <ClCompile Include="ActorEditor\UIMainForm.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Actor%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClInclude Include="ActorEditor\UIMainMenuForm.h" />
+    <ClCompile Include="ActorEditor\UIMainMenuForm.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Actor%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClInclude Include="ActorEditor\UITopBarForm.h" />
+    <ClCompile Include="ActorEditor\UITopBarForm.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Actor%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="ActorEditor\UI_ActorMain.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Actor%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="ActorEditor\UI_ActorToolsMotions.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Actor%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="ActorEditor\UI_ActorToolsProps.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Actor%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="ActorEditor\UI_ActorTools.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Actor%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="ActorEditor\UI_ActorToolsUndo.cpp" Condition="'$(SDKCheckSources)'!='true'">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileName>$(IntDir)Actor%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClInclude Include="ShaderEditor\SHCompilerTools.h" />
+    <ClCompile Include="ShaderEditor\SHCompilerTools.cpp" />
+    <ClInclude Include="LevelEditor\Editor\Utils\xrSEFactoryManager.h" />
+    <ClCompile Include="LevelEditor\Editor\Utils\xrSEFactoryManager.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="xrEUI\xrEUI.vcxproj">
+      <Project>{7E28883C-DB86-4EE8-813A-991BA20C68C9}</Project>
+    </ProjectReference>
+    <ProjectReference Include="xrEProps\xrEProps.vcxproj">
+      <Project>{6D47AFC7-0557-4BBF-8902-B248F3621419}</Project>
+    </ProjectReference>
+    <ProjectReference Include="xrAI\xrAI.vcxproj">
+      <Project>{3AF44A7B-63C5-478D-BA29-43407DC35957}</Project>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
+    <ProjectReference Include="xrLC\xrLC.vcxproj">
+      <Project>{EF9FBD72-AFE2-4BC0-BB54-309A8342098A}</Project>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
+    <ProjectReference Include="xrDO_Light\xrDO_Light.vcxproj">
+      <Project>{BFA3771B-31CF-4F54-94B5-34EBFAB44E2A}</Project>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
+    <ProjectReference Include="xrFontGenerate\xrFontGenerate.vcxproj">
+      <Project>{D6E926B4-A31D-4606-A7FD-348360B925AF}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\xrParticles\xrParticles.vcxproj">
+      <Project>{94A1C366-3D19-48E6-8170-4ADC2E70DF97}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\xrCore\xrCore.vcxproj">
+      <Project>{A0F7D1FB-59A7-4717-A7E4-96F37E91998E}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\xrCDB\xrCDB.vcxproj">
+      <Project>{A19B1DF2-82EC-4364-8BDF-85D13A1C89B5}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\Layers\xrAPI\xrAPI.vcxproj">
+      <Project>{1DAEC516-E52C-4A3C-A4DA-AE3553E6E0F8}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup Condition="'$(SDKCheckSources)'!='true'">
+    <ProjectReference Include="..\xrEngine\xrEngine.vcxproj">
+      <Project>{2578C6D8-660D-48AE-9322-7422F8664F06}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\Layers\xrRenderPC_R4\xrRender_R4.vcxproj">
+      <Project>{AC9B12ED-A2D7-4337-A981-5BD8430E96D8}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\xrGame\xrGame.vcxproj">
+      <Project>{200652A6-043E-4634-8837-87983B3BD5E0}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\xrGameCS\xrGameCS.vcxproj">
+      <Project>{F6DF8D5E-3198-44D4-80B6-E633421D1130}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\xrGameSoC\xrGameSoC.vcxproj">
+      <Project>{F774C008-D95A-4027-B3F8-F2A3038D0648}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="New-SDKShortcut.ps1" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Target Name="CreateSDKShortcut" AfterTargets="Build" Condition="'$(SDKCheckSources)'!='true' and '$(SDKProjectDirectory)'!='' and '$(SDKGameDirectory)'!=''">
+    <MSBuild Projects="$(MSBuildThisFileDirectory)..\xrEngine\xrEngine.vcxproj" Targets="GetTargetPath" Properties="Configuration=$(Configuration);Platform=$(Platform)">
+      <Output TaskParameter="TargetOutputs" ItemName="_SDKEngine" />
+    </MSBuild>
+    <Exec Command="powershell.exe -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File &quot;$(MSBuildThisFileDirectory)New-SDKShortcut.ps1&quot; -EngineExecutable &quot;%(_SDKEngine.Filename)%(_SDKEngine.Extension)&quot; -BinDirectory &quot;$(TargetDir).&quot; -GameDirectory &quot;$(SDKGameDirectory)\.&quot; -ProjectDirectory &quot;$(SDKProjectDirectory)\.&quot;" />
+  </Target>
+</Project>

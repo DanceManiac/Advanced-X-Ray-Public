@@ -10,10 +10,7 @@ void NET_Packet::read_start()	{	r_pos		= 0; INI_W(move_begin());}
 u32 NET_Packet::r_begin			( u16& type	)	// returns time of receiving
 {
 	r_pos		= 0;
-	if(!inistream)
-		r_u16		(type);
-	else
-		inistream->r_u16(type);
+	r_u16(type);
 
 	return		timeReceive;
 }
@@ -36,7 +33,7 @@ void NET_Packet::r_seek	(u32 pos)
 
 u32 NET_Packet::r_tell()	
 { 
-	INI_ASSERT		(r_tell)
+	// Scripted spawn objects compare byte offsets in both binary and LTX packets.
 	return			r_pos; 
 }
 
@@ -65,7 +62,10 @@ void NET_Packet::r_vec3(Fvector& A)
 	if(!inistream)
 		r(&A,sizeof(Fvector));
 	else
+	{
 		inistream->r_vec3(A);
+		r_pos += sizeof(A);
+	}
 } // vec3
 
 void NET_Packet::r_vec4(Fvector4& A)	
@@ -73,7 +73,10 @@ void NET_Packet::r_vec4(Fvector4& A)
 	if(!inistream)
 		r(&A,sizeof(Fvector4));
 	else
+	{
 		inistream->r_vec4(A);
+		r_pos += sizeof(A);
+	}
 } // vec4
 
 void NET_Packet::r_float(float& A )		
@@ -81,7 +84,10 @@ void NET_Packet::r_float(float& A )
 	if(!inistream)
 		r	(&A,sizeof(float));						
 	else
+	{
 		inistream->r_float(A);
+		r_pos += sizeof(A);
+	}
 } // float
 
 void NET_Packet::r_u64(u64& A)		
@@ -89,7 +95,10 @@ void NET_Packet::r_u64(u64& A)
 	if(!inistream)
 		r(&A,sizeof(u64));
 	else
+	{
 		inistream->r_u64(A);
+		r_pos += sizeof(A);
+	}
 } // qword (8b)
 
 void NET_Packet::r_s64(s64& A)		
@@ -97,7 +106,10 @@ void NET_Packet::r_s64(s64& A)
 	if(!inistream)
 		r(&A,sizeof(s64));						
 	else
+	{
 		inistream->r_s64(A);
+		r_pos += sizeof(A);
+	}
 } // qword (8b)
 
 void NET_Packet::r_u32(u32& A)		
@@ -105,7 +117,10 @@ void NET_Packet::r_u32(u32& A)
 	if(!inistream)
 		r(&A,sizeof(u32));						
 	else
+	{
 		inistream->r_u32(A);
+		r_pos += sizeof(A);
+	}
 } // dword (4b)
 
 void NET_Packet::r_s32(s32& A)		
@@ -113,7 +128,10 @@ void NET_Packet::r_s32(s32& A)
 	if(!inistream)
 		r(&A,sizeof(s32));
 	else
+	{
 		inistream->r_s32(A);
+		r_pos += sizeof(A);
+	}
 } // dword (4b)
 
 void NET_Packet::r_u16(u16& A)		
@@ -121,7 +139,10 @@ void NET_Packet::r_u16(u16& A)
 	if(!inistream)
 		r(&A,sizeof(u16));						
 	else
+	{
 		inistream->r_u16(A);
+		r_pos += sizeof(A);
+	}
 } // word (2b)
 
 void NET_Packet::r_s16(s16& A)		
@@ -129,7 +150,10 @@ void NET_Packet::r_s16(s16& A)
 	if(!inistream)
 		r(&A,sizeof(s16));
 	else
+	{
 		inistream->r_s16(A);
+		r_pos += sizeof(A);
+	}
 } // word (2b)
 
 void NET_Packet::r_u8(u8&  A)		
@@ -137,7 +161,10 @@ void NET_Packet::r_u8(u8&  A)
 	if(!inistream)
 		r(&A,sizeof(u8));
 	else
+	{
 		inistream->r_u8(A);
+		r_pos += sizeof(A);
+	}
 } // byte (1b)
 
 void NET_Packet::r_s8(s8&  A)		
@@ -145,7 +172,10 @@ void NET_Packet::r_s8(s8&  A)
 	if(!inistream)
 		r(&A,sizeof(s8));
 	else
+	{
 		inistream->r_s8(A);
+		r_pos += sizeof(A);
+	}
 } // byte (1b)
 
 // IReader compatibility
@@ -291,7 +321,8 @@ void NET_Packet::r_stringZ( LPSTR S )
 		size_t	len		= xr_strlen(data);
 		r				(S,(u32)len+1);
 	}else{
-		inistream->r_string(S, 4096);//???
+		inistream->r_string(S, 4096);
+		r_pos += xr_strlen(S) + 1;
 	}
 }
 
@@ -304,6 +335,7 @@ void NET_Packet::r_stringZ( xr_string& dest )
 	}else{
 		string4096		buff;
 		inistream->r_string(buff, sizeof(buff));
+		r_pos += xr_strlen(buff) + 1;
 		dest			= buff;
 	}
 }
@@ -317,6 +349,7 @@ void NET_Packet::r_stringZ(shared_str& dest)
 	}else{
 		string4096		buff;
 		inistream->r_string(buff, sizeof(buff));
+		r_pos += xr_strlen(buff) + 1;
 		dest			= buff;
 	}
 }
@@ -329,7 +362,9 @@ void NET_Packet::skip_stringZ()
 		u32	len		= xr_strlen(data);
 		r_advance		(len + 1);
 	} else {
-		inistream->skip_stringZ	();
+		string4096 Skipped;
+		inistream->r_string(Skipped, sizeof(Skipped));
+		r_pos += xr_strlen(Skipped) + 1;
 	}
 }
 
@@ -352,6 +387,7 @@ void NET_Packet::r_stringZ_s	(LPSTR string, u32 const size)
 {
 	if ( inistream ) {
 		inistream->r_string( string, size );
+		r_pos += xr_strlen(string) + 1;
 		return;
 	}
 

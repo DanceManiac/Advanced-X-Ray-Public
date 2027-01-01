@@ -26,7 +26,7 @@ bool IGame_Persistent::IsMainMenuActive()
     return g_pGamePersistent && g_pGamePersistent->m_pMainMenu && g_pGamePersistent->m_pMainMenu->IsActive();
 }
 
-IGame_Persistent::IGame_Persistent	()
+IGame_Persistent::IGame_Persistent	() : devices_shader_data{}
 {
     ZoneScoped;
 

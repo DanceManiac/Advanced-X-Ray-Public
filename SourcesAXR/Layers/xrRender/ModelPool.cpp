@@ -2,6 +2,7 @@
 #pragma hdrstop
 
 #include "ModelPool.h"
+#include "../../xrEngine/MeshPaths.h"
 
 #ifndef _EDITOR
 	#include "../../xrEngine/IGame_Persistent.h"
@@ -108,8 +109,7 @@ dxRender_Visual*	CModelPool::Instance_Load		(const char* N, BOOL allow_register)
 
 	// Load data from MESHES or LEVEL
 	if (!FS.exist(N))	{
-		if (!FS.exist(fn, "$level$", name))
-			if (!FS.exist(fn, "$game_meshes$", name)){
+		if (!FindLevelMesh(fn, name)) {
 #ifdef _EDITOR
 				Msg("!Can't find model file '%s'.",name);
                 return 0;
@@ -308,8 +308,7 @@ void	CModelPool::Delete		(dxRender_Visual* &V, BOOL bDiscard)
 {
 	if (NULL==V)				return;
 	if (g_bRendering){
-		VERIFY					(!bDiscard);
-		ModelsToDelete.push_back(V);
+		ModelsToDelete.push_back({V, bDiscard});
 	} else {
 		DeleteInternal			(V,bDiscard);
 	}	
@@ -319,7 +318,7 @@ void	CModelPool::Delete		(dxRender_Visual* &V, BOOL bDiscard)
 void	CModelPool::DeleteQueue		()
 {
 	for (u32 it=0; it<ModelsToDelete.size(); it++)
-		DeleteInternal(ModelsToDelete[it]);
+		DeleteInternal(ModelsToDelete[it].Visual, ModelsToDelete[it].Discard);
 	ModelsToDelete.clear			();
 }
 

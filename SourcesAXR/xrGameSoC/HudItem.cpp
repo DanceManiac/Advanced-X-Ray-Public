@@ -27,7 +27,7 @@
 ENGINE_API extern float psHUD_FOV_def;
 BOOL	b_hud_collision = FALSE;
 
-CHudItem::CHudItem()
+CHudItem::CHudItem() : m_animation_slot(0)
 {
 	RenderHud					(TRUE);
 	EnableHudInertion			(TRUE);

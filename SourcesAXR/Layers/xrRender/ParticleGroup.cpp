@@ -1,6 +1,8 @@
 #include "stdafx.h"
 #pragma hdrstop
 
+#ifndef XR_SDK_PARTICLES
+
 #include "../../xrParticles/psystem.h"
 
 #ifndef _EDITOR
@@ -10,6 +12,7 @@
 #include "ParticleGroup.h"
 #include "PSLibrary.h"
 #include "ParticleEffect.h"
+#endif
 
 using namespace PS;
 
@@ -32,7 +35,7 @@ void CPGDef::SetName(LPCSTR name)
     m_Name			= name;
 }
 
-#ifdef _EDITOR
+#if defined(_EDITOR) || defined(XR_SDK_PARTICLES)
 void CPGDef::Clone	(CPGDef* source)
 {
 	m_Name			= "<invalid_name>";
@@ -174,6 +177,7 @@ void CPGDef::Save2(CInifile& ini)
    	ini.w_float		("_group", "timelimit", m_fTimeLimit);
 }
 //------------------------------------------------------------------------------
+#ifndef XR_SDK_PARTICLES
 // Particle Group item
 //------------------------------------------------------------------------------
 void CParticleGroup::SItem::Set(dxRender_Visual* e)
@@ -198,9 +202,8 @@ void CParticleGroup::SItem::Clear()
 	_children_related.clear_not_free();
 	_children_free.clear_not_free();
 }
-void CParticleGroup::SItem::StartRelatedChild(CParticleEffect* emitter, LPCSTR eff_name, PAPI::Particle& m)
+void CParticleGroup::SItem::StartRelatedChild(CParticleEffect* emitter, CParticleEffect* C, PAPI::Particle& m)
 {
-    CParticleEffect*C		= static_cast<CParticleEffect*>(RImplementation.model_CreatePE(eff_name));
 	
 	C->SetHudMode			(emitter->GetHudMode());
 
@@ -226,9 +229,8 @@ void CParticleGroup::SItem::StopRelatedChild(u32 idx)
     _children_related[idx]		= _children_related.back();
     _children_related.pop_back	();
 }
-void CParticleGroup::SItem::StartFreeChild(CParticleEffect* emitter, LPCSTR nm, PAPI::Particle& m)
+void CParticleGroup::SItem::StartFreeChild(CParticleEffect* emitter, CParticleEffect* C, PAPI::Particle& m)
 {
-    CParticleEffect*C			= static_cast<CParticleEffect*>(RImplementation.model_CreatePE(nm));
 	C->SetHudMode				(emitter->GetHudMode());
     if(!C->IsLooped())
 	{
@@ -246,9 +248,9 @@ void CParticleGroup::SItem::StartFreeChild(CParticleEffect* emitter, LPCSTR nm, 
         _children_free.push_back(C);
     }else{
 #ifdef _EDITOR        
-        Msg			("!Can't use looped effect '%s' as 'On Birth' child for group.",nm);
+        Msg			("!Can't use looped effect '%s' as 'On Birth' child for group.", *C->Name());
 #else
-        Debug.fatal	(DEBUG_INFO,"Can't use looped effect '%s' as 'On Birth' child for group.",nm);
+        Debug.fatal	(DEBUG_INFO,"Can't use looped effect '%s' as 'On Birth' child for group.", *C->Name());
 #endif
     }
 }
@@ -308,9 +310,9 @@ void OnGroupParticleBirth(void* owner, u32 param, PAPI::Particle& m, u32 idx)
     const CPGDef* PGD			= PG->GetDefinition();					VERIFY(PGD);
     const CPGDef::SEffect* eff	= PGD->m_Effects[param];
     if (eff->m_Flags.is(CPGDef::SEffect::flOnBirthChild))
-    	PG->items[param].StartFreeChild			(PE,*eff->m_OnBirthChildName,m);
+        PG->items[param].StartFreeChild(PE, PG->CreateEffect(*eff->m_OnBirthChildName), m);
     if (eff->m_Flags.is(CPGDef::SEffect::flOnPlayChild))
-    	PG->items[param].StartRelatedChild		(PE,*eff->m_OnPlayChildName,m);
+        PG->items[param].StartRelatedChild(PE, PG->CreateEffect(*eff->m_OnPlayChildName), m);
 }
 void OnGroupParticleDead(void* owner, u32 param, PAPI::Particle& m, u32 idx)
 {
@@ -323,7 +325,7 @@ void OnGroupParticleDead(void* owner, u32 param, PAPI::Particle& m, u32 idx)
     if (eff->m_Flags.is(CPGDef::SEffect::flOnPlayChild))
     	PG->items[param].StopRelatedChild		(idx);
     if (eff->m_Flags.is(CPGDef::SEffect::flOnDeadChild))
-    	PG->items[param].StartFreeChild			(PE,*eff->m_OnDeadChildName,m);
+        PG->items[param].StartFreeChild(PE, PG->CreateEffect(*eff->m_OnDeadChildName), m);
 }
 //------------------------------------------------------------------------------
 struct zero_vis_pred
@@ -488,6 +490,11 @@ void CParticleGroup::UpdateParent(const Fmatrix& m, const Fvector& velocity, BOO
     	i_it->UpdateParent(m,velocity,bXFORM);
 }
 
+CParticleEffect* CParticleGroup::CreateEffect(LPCSTR Name)
+{
+    return static_cast<CParticleEffect*>(RImplementation.model_CreatePE(Name));
+}
+
 BOOL CParticleGroup::Compile(CPGDef* def)
 {
 	m_Def 						= def;
@@ -499,7 +506,7 @@ BOOL CParticleGroup::Compile(CPGDef* def)
     if (m_Def){
         items.resize			(m_Def->m_Effects.size());
         for (CPGDef::EffectVec::const_iterator e_it=m_Def->m_Effects.begin(); e_it!=m_Def->m_Effects.end(); e_it++){
-        	CParticleEffect* eff = (CParticleEffect*)RImplementation.model_CreatePE(*(*e_it)->m_EffectName);
+            CParticleEffect* eff = CreateEffect(*(*e_it)->m_EffectName);
             eff->SetBirthDeadCB	(OnGroupParticleBirth,OnGroupParticleDead,this,u32(e_it-m_Def->m_Effects.begin()));
 			items[e_it-def->m_Effects.begin()].Set(eff);
         }
@@ -560,4 +567,5 @@ BOOL CParticleGroup::GetHudMode()
 	}else
 		return FALSE;
 }
+#endif
 

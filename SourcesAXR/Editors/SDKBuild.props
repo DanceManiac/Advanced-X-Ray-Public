@@ -1,0 +1,7 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup Condition="'$(Platform)' == 'x64'">
+    <SdkD3DX>$(MSBuildThisFileDirectory)..\packages\Microsoft.DXSDK.D3DX.9.29.952.8\build\native</SdkD3DX>
+    <IncludePath>$(IncludePath);$(AXR_ATL_DIR)\include;$(SdkD3DX)\include</IncludePath>
+    <LibraryPath>$(LibraryPath);$(AXR_ATL_DIR)\lib\x64;$(SdkD3DX)\release\lib\x64</LibraryPath>
+  </PropertyGroup>
+</Project>

@@ -141,12 +141,16 @@ void CEffect_Rain::Born(Item& dest, const float radius, const float speed)
 
 	// Born
 	float height		= m_fmax_distance;
-	RenewItem			(dest,height,RayPick(dest.P,dest.D,height,collide::rqtBoth));
+    const BOOL Hit = RayPick(dest.P, dest.D, height, collide::rqtBoth);
+    RenewItem(dest, height, Hit);
 }
 
 BOOL CEffect_Rain::RayPick(const Fvector& s, const Fvector& d, float& range, collide::rq_target tgt)
 {
 	ZoneScoped;
+
+    if (PreviewRay)
+        return PreviewCollision && PreviewRay(s, d, range);
 
 	BOOL bRes 			= TRUE;
 #ifdef _EDITOR
@@ -181,6 +185,7 @@ void	CEffect_Rain::OnFrame	()
 #ifndef _EDITOR
 	if (!g_pGameLevel)			return;
 #endif
+    EndPreview();
 	// Parse states
 	float	factor				= g_pGamePersistent->Environment().CurrentEnv->rain_density;
 	float	wind_volume			= (g_pGamePersistent->Environment().CurrentEnv->wind_velocity/100) * m_fWindVolumeKoef;
@@ -284,6 +289,73 @@ void	CEffect_Rain::OnFrame	()
 				snd_RainOnMask.set_volume(0.0f);
 		}
 	}
+}
+
+// HybridXRay's weather panel picks against the scene being edited. Keep the
+// callback scoped to this draw. The game continues to use its own ObjectSpace.
+void CEffect_Rain::Preview(SceneRay Pick, bool Collision, bool Roof)
+{
+    if (!Pick ||
+#ifndef _EDITOR
+        g_pGameLevel ||
+#endif
+        g_pGamePersistent->Environment().CurrentEnv->rain_density < EPS_L)
+    {
+        EndPreview();
+        return;
+    }
+    PreviewActive = true;
+    const float Density = g_pGamePersistent->Environment().CurrentEnv->rain_density;
+    if (!bWinterMode)
+    {
+        if (!snd_Ambient._feedback())
+            snd_Ambient.play(nullptr, sm_Looped | sm_2D);
+        snd_Ambient.set_volume(Density);
+        if (Roof && !RoofSampleChecked)
+        {
+            RoofSampleChecked = true;
+            if (FS.exist("$game_sounds$", "ambient\\rainonroof.ogg"))
+                PreviewRoof.create("ambient\\rainonroof", st_Effect, sg_Undefined);
+        }
+        if (Roof && PreviewRoof._handle())
+        {
+            Fvector Start = Device.vCameraPosition;
+            Start.y += 50.f;
+            const Fvector Down = {0.f, -1.f, 0.f};
+            float Range = 50.f;
+            if (Pick(Start, Down, Range))
+            {
+                Fvector Hit;
+                Hit.mad(Start, Down, Range);
+                if (!PreviewRoof._feedback())
+                    PreviewRoof.play_at_pos(nullptr, Hit, sm_Looped);
+                PreviewRoof.set_position(Hit);
+                PreviewRoof.set_volume(Density);
+            }
+            else if (PreviewRoof._feedback())
+                PreviewRoof.stop();
+        }
+        else if (PreviewRoof._feedback())
+            PreviewRoof.stop();
+    }
+    PreviewCollision = Collision;
+    PreviewRay = Pick;
+    m_pRender->Render(*this);
+    PreviewRay = nullptr;
+}
+
+void CEffect_Rain::EndPreview()
+{
+    if (!PreviewActive)
+        return;
+    PreviewActive = false;
+    if (snd_Ambient._feedback())
+        snd_Ambient.stop();
+    if (PreviewRoof._feedback())
+        PreviewRoof.stop();
+    items.clear();
+    while (particle_active)
+        p_free(particle_active);
 }
 
 void	CEffect_Rain::Render	()

@@ -545,6 +545,11 @@
     <None Include="Export\luabind.inl" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="BuildVm\BuildVm.vcxproj" Condition="'$(Platform)'=='x64'">
+      <Project>{9E14D7B5-9D0E-4373-B076-33DD4BECDBA0}</Project>
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
     <ProjectReference Include="..\xrCore\xrCore.vcxproj">
       <Project>{a0f7d1fb-59a7-4717-a7e4-96f37e91998e}</Project>
     </ProjectReference>

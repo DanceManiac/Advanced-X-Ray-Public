@@ -1,7 +1,19 @@
 #include "stdafx.h"
+#include "SDKMode.h"
+#include "IGame_Level.h"
 
 bool CRenderDevice::on_message	(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT &result)
 {
+	if (uMsg == WM_KEYDOWN && wParam == VK_F8 && IsSDKMode() && g_pGameLevel)
+	{
+		if ((lParam & (1L << 30)) == 0 && !Engine.Event.Peek("KERNEL:disconnect"))
+			Engine.Event.Defer("KERNEL:disconnect");
+		result = 0;
+		return true;
+	}
+	if (IsSDKMode() && (uMsg == WM_SYSCOMMAND || uMsg == WM_SETCURSOR || uMsg == WM_SYSKEYDOWN))
+		return false;
+
 	switch (uMsg) {
 		case WM_SYSKEYDOWN : {
 			return true;

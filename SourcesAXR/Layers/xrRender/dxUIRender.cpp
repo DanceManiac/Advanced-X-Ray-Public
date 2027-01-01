@@ -1,4 +1,7 @@
 #include "stdafx.h"
+#if RENDER == R_R4
+#include "../xrRenderPC_R4/SDKScene.h"
+#endif
 #include "dxUIRender.h"
 
 #include "dxUIShader.h"
@@ -27,7 +30,16 @@ void dxUIRender::SetShader(IUIShader &shader)
 	dxUIShader *pShader = (dxUIShader*) &shader;
 	VERIFY(&pShader);
 	VERIFY(pShader->hShader);
-	RCache.set_Shader(pShader->hShader);
+    RCache.set_Shader(pShader->hShader);
+#if RENDER == R_R4
+    SDKScreenShader = false;
+    auto Element = pShader->hShader->E[0];
+    if (SDKViewportActive() && Element && !Element->passes.empty())
+    {
+        auto VS = Element->passes[0]->vs;
+        SDKScreenShader = VS && VS->cName.size() && !strncmp(*VS->cName, "stub_notransform", 16);
+    }
+#endif
 }
 
 void dxUIRender::SetAlphaRef(int aref)
@@ -196,6 +208,16 @@ void dxUIRender::PushPoint(float x, float y, float z, u32 C, float u, float v)
 		++LIT_pv;
 		break;
 	case pttTL:
+#if RENDER == R_R4
+        if (SDKProjectPoints)
+        {
+            Fvector P;
+            Device.mFullTransform.transform(P, Fvector().set(x, y, z));
+            TL_pv->set((P.x + 1.f) * Device.fWidth_2, (1.f - P.y) * Device.fHeight_2,
+                P.z, 1.f, C, u, v);
+        }
+        else
+#endif
 		TL_pv->set(x, y, C, u, v);
 		++TL_pv;
 		break;
@@ -210,6 +232,11 @@ void dxUIRender::StartPrimitive(u32 iMaxVerts, ePrimitiveType primType, ePointTy
 
 	m_iMaxVerts = iMaxVerts;
 	PrimitiveType = primType;
+#if RENDER == R_R4
+    SDKProjectPoints = pointType == pttLIT && SDKViewportActive() && SDKScreenShader;
+    if (SDKProjectPoints)
+        pointType = pttTL;
+#endif
 	m_PointType = pointType;
 
 	switch(m_PointType)

@@ -28,6 +28,7 @@ class ENGINE_API IRender_DetailModel;
 class ENGINE_API CEffect_Rain
 {
 	friend class dxRainRender;
+    friend class CEnvironment;
 private:
 	struct	Item
 	{
@@ -86,6 +87,15 @@ private:
 	
 	bool							m_bWindWorking;
 	float							m_fWindVolumeKoef;
+
+    using SceneRay = bool (*)(const Fvector&, const Fvector&, float&);
+    SceneRay PreviewRay = nullptr;
+    bool PreviewActive = false;
+    bool PreviewCollision = false;
+    bool RoofSampleChecked = false;
+    ref_sound PreviewRoof;
+    void Preview(SceneRay Pick, bool Collision, bool Roof);
+    void EndPreview();
 
 	// Utilities
 	void							p_create		();

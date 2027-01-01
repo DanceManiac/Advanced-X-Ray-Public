@@ -140,7 +140,10 @@ bool CSoundRender_Source::load(pcstr name, bool replaceWithNoSound /*= true*/, b
 
 	strconcat			(sizeof(fn),fn,N,".ogg");
 	
-	FS.update_path	(fn,"$game_sounds$",fn);
+    if (FS.path_exist("$sdk_sounds$") && FS.exist("$sdk_sounds$", fn))
+        FS.update_path(fn, "$sdk_sounds$", fn);
+    else
+        FS.update_path(fn, "$game_sounds$", fn);
 
 	if (!FS.exist(fn))
 	{

@@ -1,8 +1,11 @@
 #include "stdafx.h"
 #pragma hdrstop
 
+#ifndef XR_SDK_PARTICLES
+
 #include "ParticleEffectDef.h"
 #include "ParticleEffect.h"
+#endif
 #ifdef _EDITOR
 	#include "UI_ToolsCustom.h"
 	#include "ParticleEffectActions.h"
@@ -21,7 +24,11 @@ CPEDef::CPEDef()
 {                                          
     m_Frame.InitDefault	();
     m_MaxParticles		= 0;
+#ifdef XR_SDK_PARTICLES
+	m_Frame.reserved.set(0.f, 0.f);
+#else
 	m_CachedShader		= 0;
+#endif
 	m_fTimeLimit		= 0.f;
     // collision
     m_fCollideOneMinusFriction 	= 1.f;
@@ -41,6 +48,7 @@ CPEDef::~CPEDef()
 	for (EPAVecIt it=m_EActionList.begin(); it!=m_EActionList.end(); it++) xr_delete(*it);
 #endif
 }
+#ifndef XR_SDK_PARTICLES
 void CPEDef::CreateShader()
 {
     if (*m_ShaderName&&*m_TextureName)	
@@ -50,6 +58,7 @@ void CPEDef::DestroyShader()
 {
     m_CachedShader.destroy();
 }
+#endif
 void CPEDef::SetName(LPCSTR name)
 {
     m_Name				= name;
@@ -99,6 +108,7 @@ void CPEDef::pTimeLimit(float time_limit)
 	m_fTimeLimit		= time_limit;
 }
 */
+#ifndef XR_SDK_PARTICLES
 void CPEDef::ExecuteAnimate(Particle *particles, u32 p_cnt, float dt)
 {
 	float speedFac = m_Frame.m_fSpeed * dt;
@@ -130,17 +140,32 @@ void CPEDef::ExecuteCollision(PAPI::Particle* particles, u32 p_cnt, float dt, CP
 #ifdef _EDITOR                
 				if (Tools->RayPick(m.posB,dir,dist,&pt,&n)){
 #else
-				collide::rq_result	RQ;
-                collide::rq_target	RT = m_Flags.is(dfCollisionDyn)?collide::rqtBoth:collide::rqtStatic;
-				if (g_pGameLevel->ObjectSpace.RayPick(m.posB,dir,dist,RT,RQ,NULL)){	
-					pt.mad	(m.posB,dir,RQ.range);
-					if (RQ.O){
-						n.set(0.f,1.f,0.f);
-					}else{
-						CDB::TRI*	T		=  	g_pGameLevel->ObjectSpace.GetStaticTris()+RQ.element;
-						Fvector*	verts	=	g_pGameLevel->ObjectSpace.GetStaticVerts();
-						n.mknormal(verts[T->verts[0]],verts[T->verts[1]],verts[T->verts[2]]);
-					}
+                bool Hit = false;
+#ifdef XRRENDER_R4_EXPORTS
+                if (PreviewPick)
+                    Hit = PreviewPick(&m.posB.x, &dir.x, dist, &pt.x, &n.x);
+                else
+#endif
+                if (g_pGameLevel)
+                {
+                    collide::rq_result Result;
+                    const auto Target = m_Flags.is(dfCollisionDyn) ? collide::rqtBoth : collide::rqtStatic;
+                    if (g_pGameLevel->ObjectSpace.RayPick(m.posB, dir, dist, Target, Result, nullptr))
+                    {
+                        pt.mad(m.posB, dir, Result.range);
+                        if (Result.O)
+                            n.set(0.f, 1.f, 0.f);
+                        else
+                        {
+                            const auto* Triangle = g_pGameLevel->ObjectSpace.GetStaticTris() + Result.element;
+                            const auto* Vertices = g_pGameLevel->ObjectSpace.GetStaticVerts();
+                            n.mknormal(Vertices[Triangle->verts[0]], Vertices[Triangle->verts[1]], Vertices[Triangle->verts[2]]);
+                        }
+                        Hit = true;
+                    }
+                }
+                if (Hit)
+                {
 #endif
 					pick_cnt++;
 					if (cb&&(pick_cnt==1)) if (!cb(owner,m,pt,n)) break;
@@ -173,6 +198,7 @@ void CPEDef::ExecuteCollision(PAPI::Particle* particles, u32 p_cnt, float dt, CP
 //------------------------------------------------------------------------------
 // I/O part
 //------------------------------------------------------------------------------
+#endif
 BOOL CPEDef::Load(IReader& F)
 {
 	R_ASSERT		(F.find_chunk(PED_CHUNK_VERSION));
@@ -235,7 +261,13 @@ BOOL CPEDef::Load(IReader& F)
 		}
 	}
 
-#ifdef _EDITOR
+#ifdef XR_SDK_PARTICLES
+	// Preserve the editable action stream separately from the compiled list.
+	if (const u32 Size = F.find_chunk(PED_CHUNK_LEGACY_SOC))
+		m_LegacyData.w(F.pointer(), Size);
+	if (const u32 Size = F.find_chunk(PED_CHUNK_EDATA))
+		m_EditorActions.w(F.pointer(), Size);
+#elif defined(_EDITOR)
     if (pCreateEAction&&F.find_chunk(PED_CHUNK_EDATA))
 	{
         m_EActionList.resize(F.r_u32());
@@ -436,7 +468,12 @@ void CPEDef::Save(IWriter& F)
 		F.w_fvector3	(m_APDefaultRotation);
 		F.close_chunk	();
 	}
-#ifdef _EDITOR
+#ifdef XR_SDK_PARTICLES
+	if (m_LegacyData.size())
+		F.w_chunk(PED_CHUNK_LEGACY_SOC, m_LegacyData.pointer(), m_LegacyData.size());
+	if (m_EditorActions.size())
+		F.w_chunk(PED_CHUNK_EDATA, m_EditorActions.pointer(), m_EditorActions.size());
+#elif defined(_EDITOR)
 	F.open_chunk	(PED_CHUNK_EDATA);
     F.w_u32			(m_EActionList.size());
     for (EPAVecIt it=m_EActionList.begin(); it!=m_EActionList.end(); it++){

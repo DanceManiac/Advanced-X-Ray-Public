@@ -41,7 +41,7 @@ void	CBlender_deffer_aref::Compile(CBlender_Compile& C)
 		{
 		case SE_R2_NORMAL_HQ:
 		case SE_R2_NORMAL_LQ:
-			if (lmapped)	
+			if (lmapped && C.L_textures.size() >= 3)
 			{
 				C.r_Pass("lmapE", "lmapE", TRUE, TRUE, TRUE, TRUE, D3DBLEND_SRCALPHA, D3DBLEND_INVSRCALPHA, TRUE, oAREF.value);
 				//C.r_Sampler			("s_base",	C.L_textures[0]	);

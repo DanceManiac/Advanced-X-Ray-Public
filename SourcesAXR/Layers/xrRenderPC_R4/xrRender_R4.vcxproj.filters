@@ -809,6 +809,9 @@
     <ClCompile Include="xrRender_R4.cpp">
       <Filter>Kernel</Filter>
     </ClCompile>
+    <ClCompile Include="SDKViewport.cpp">
+      <Filter>Kernel</Filter>
+    </ClCompile>
     <ClCompile Include="..\xrRenderDX10\dx10Texture.cpp">
       <Filter>Core</Filter>
     </ClCompile>

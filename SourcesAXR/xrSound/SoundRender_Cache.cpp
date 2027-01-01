@@ -149,6 +149,14 @@ void	CSoundRender_Cache::cat_create	(cache_cat& cat, u32 bytes)
 
 void	CSoundRender_Cache::cat_destroy	(cache_cat& cat)
 {
+	// In-session sound reload may free a page table before cache shutdown.
+	if (c_storage && cat.table)
+		for (u32 Page = 0; Page < cat.size; ++Page)
+		{
+			const u16 Slot = cat.table[Page];
+			if (Slot < _count && c_storage[Slot].loopback == cat.table + Page)
+				c_storage[Slot].loopback = nullptr;
+		}
 	xr_free				(cat.table);
 	cat.size			= 0;
 }

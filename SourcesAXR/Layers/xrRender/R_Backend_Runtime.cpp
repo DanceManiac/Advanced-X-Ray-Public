@@ -9,6 +9,7 @@
 #include "../../xrCDB/frustum.h"
 
 #ifdef USE_DX11
+#include "../../xrEngine/SDKMode.h"
 #include "../xrRenderDX10/StateManager/dx10StateManager.h"
 #include "../xrRenderDX10/StateManager/dx10ShaderResourceStateCache.h"
 #endif //USE_DX11
@@ -46,6 +47,10 @@ void CBackend::OnFrameBegin	()
 
 		//	DX9 sets base rt nd base zb by default
 		RImplementation.rmNormal();
+		// The SDK can reuse the previous viewport texture. In that case no
+		// scene draw flushes the pending targets before ImGui renders.
+		if (IsSDKMode())
+			ApplyRTandZB();
 		//set_RT				(HW.pBaseRT);
 		//set_ZB				(HW.pBaseZB);
 #endif //USE_DX11

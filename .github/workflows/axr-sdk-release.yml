@@ -1,0 +1,91 @@
+name: Publish AXR SDK installer
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: SDK version (for example 0.1.0)
+        required: true
+        type: string
+  push:
+    tags: ['axr-sdk-v*']
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    runs-on: windows-2022
+    timeout-minutes: 150
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read release version
+        id: version
+        shell: pwsh
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          $version = $env:REQUESTED_VERSION
+          if ($env:GITHUB_REF_TYPE -eq 'tag') { $version = $env:GITHUB_REF_NAME -replace '^axr-sdk-v', '' }
+          if ($version -notmatch '^\d{1,4}\.\d{1,4}\.\d{1,4}$') { throw 'Use a numeric major.minor.patch version.' }
+          "AXR_SDK_VERSION=$version" >> $env:GITHUB_ENV
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Set up Inno Setup 6
+        shell: pwsh
+        run: |
+          $package = Join-Path $env:RUNNER_TEMP 'innosetup-6.4.3.exe'
+          $dir = Join-Path $env:RUNNER_TEMP 'InnoSetup6'
+          Invoke-WebRequest 'https://github.com/jrsoftware/issrc/releases/download/is-6_4_3/innosetup-6.4.3.exe' -OutFile $package
+          if ((Get-FileHash $package).Hash -ne 'f3c42116542c4cc57263c5ba6c4feabfc49fe771f2f98a79d2f7628b8762723b') { throw 'Unexpected installer compiler download.' }
+          $setup = Start-Process $package -ArgumentList "/CURRENTUSER /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /NOICONS /DIR=`"$dir`"" -Wait -PassThru
+          if ($setup.ExitCode) { throw "Inno Setup exit code $($setup.ExitCode)" }
+          "ISCC=$dir\ISCC.exe" >> $env:GITHUB_ENV
+
+      - name: Build Release x64 and package the installer
+        shell: cmd
+        run: Build-AXR-SDK.cmd installer
+
+      - name: Test installation and removal
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'AXR SDK installation'
+          $exe = (Resolve-Path 'OutputDirectory/Installer/AXR-SDK-Setup-x64.exe').Path
+          $setup = Start-Process $exe -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /NOICONS /DIR=`"$dir`"" -Wait -PassThru
+          if ($setup.ExitCode) { throw "Installer exit code $($setup.ExitCode)" }
+          foreach ($file in 'New-SDKShortcut.ps1','bin/AdvancedXRay.exe','bin/UnifiedEditor.dll','bin/xrGame.dll','bin/xrGameCS.dll','bin/xrGameSoC.dll','bin/xrRender_R4.dll','bin/msvcp140.dll','bin/xrLC.exe') {
+            if (!(Test-Path -LiteralPath (Join-Path $dir $file) -PathType Leaf)) { throw "Missing installed file $file" }
+          }
+          $remove = Start-Process (Join-Path $dir 'unins000.exe') -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+          if ($remove.ExitCode -or (Test-Path -LiteralPath (Join-Path $dir 'bin/UnifiedEditor.dll'))) { throw 'SDK uninstall failed.' }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AXR-SDK-installer
+          path: OutputDirectory/Installer/AXR-SDK-Setup-x64.exe
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    needs: installer
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: AXR-SDK-installer
+
+      - name: Publish Windows installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.installer.outputs.version }}
+        run: |
+          tag="axr-sdk-v$VERSION"
+          if target=$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha 2>/dev/null); then
+            test "$target" = "$GITHUB_SHA" || { echo "Tag $tag already points to another commit"; exit 1; }
+          fi
+          gh release create "$tag" AXR-SDK-Setup-x64.exe --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "AXR SDK $VERSION (Windows x64)" --notes "Run AXR-SDK-Setup-x64.exe, then open AXR SDK from the Start menu." --latest=false

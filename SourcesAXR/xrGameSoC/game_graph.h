@@ -40,6 +40,9 @@ private:
 	CHeader							m_header;
 #if defined(AI_COMPILER) || !defined(PRIQUEL)
 	IReader							*m_reader;
+#if !defined(AI_COMPILER) && !defined(PRIQUEL)
+	xr_vector<u8> SDKGraphData;
+#endif
 #endif // defined(AI_COMPILER) || !defined(PRIQUEL)
 	CVertex							*m_nodes;
 	mutable ENABLED					m_enabled;

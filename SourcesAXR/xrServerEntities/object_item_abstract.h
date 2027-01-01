@@ -15,10 +15,16 @@
 
 class CObjectItemAbstract {
 protected:
+	bool ServerClass = true;
 	CLASS_ID									m_clsid;
 	shared_str									m_script_clsid;
 
 public:
+	bool HasServerClass() const
+	{
+		return ServerClass;
+	}
+
 	IC											CObjectItemAbstract	(const CLASS_ID &clsid, LPCSTR script_clsid);
 	IC		const CLASS_ID						&clsid				() const;
 	IC		shared_str							script_clsid		() const;

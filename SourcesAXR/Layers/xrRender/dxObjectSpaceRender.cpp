@@ -6,7 +6,12 @@
 
 dxObjectSpaceRender::dxObjectSpaceRender()
 {
+#ifdef USE_DX11
+	// The debug primitives use FVF::L and set the colour through tfactor.
+	m_shDebug.create("editor\\wire");
+#else
 	m_shDebug.create("debug\\wireframe","$null");
+#endif
 }
 
 dxObjectSpaceRender::~dxObjectSpaceRender()

@@ -336,6 +336,9 @@ public:
 	enum{
     	flSelected	    = (1<<0),
     };
+#ifdef XR_SDK_MOTION
+	class xrGameMaterialLibraryInterface* EditorMaterials = nullptr;
+#endif
     SJointIKData	    IK_data;
     shared_str			game_mtl;
     SBoneShape		    shape;

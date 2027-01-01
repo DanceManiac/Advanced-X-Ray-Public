@@ -119,31 +119,11 @@ void CObjectSpace::Load(LPCSTR path, LPCSTR fname,
 	Load(F, build_callback, serialize_callback, deserialize_callback);
 }
 
-void CObjectSpace::Load(IReader* F,
+static void BuildLevelModel(CDB::MODEL& Static, Fvector* verts, CDB::TRI* tris, const hdrCFORM& H,
 	CDB::build_callback build_callback,
 	CDB::serialize_callback serialize_callback,
 	CDB::deserialize_callback deserialize_callback)
 {
-	ZoneScoped;
-
-	hdrCFORM					H;
-	F->r						(&H,sizeof(hdrCFORM));
-	Fvector*	verts			= (Fvector*)F->pointer();
-	CDB::TRI*	tris			= (CDB::TRI*)(verts+H.vertcount);
-	Static.set_version(F->get_age());
-	Create(verts, tris, H, build_callback, serialize_callback, deserialize_callback);
-	FS.r_close					(F);
-}
-
-void CObjectSpace::Create(Fvector* verts, CDB::TRI* tris, const hdrCFORM& H,
-	CDB::build_callback build_callback,
-	CDB::serialize_callback serialize_callback,
-	CDB::deserialize_callback deserialize_callback)
-{
-	ZoneScoped;
-
-	R_ASSERT							(CFORM_CURRENT_VERSION==H.version);
-
 	string_path fName;
 
 	const bool bUseCache = !strstr(Core.Params, "-no_cdb_cache");
@@ -169,6 +149,42 @@ void CObjectSpace::Create(Fvector* verts, CDB::TRI* tris, const hdrCFORM& H,
 		if (bUseCache)
 			Static.serialize(fName, serialize_callback);
 	}
+}
+
+void CObjectSpace::Load(IReader* F,
+	CDB::build_callback build_callback,
+	CDB::serialize_callback serialize_callback,
+	CDB::deserialize_callback deserialize_callback)
+{
+	ZoneScoped;
+
+	hdrCFORM					H;
+	F->r						(&H,sizeof(hdrCFORM));
+	Fvector*	verts			= (Fvector*)F->pointer();
+	CDB::TRI*	tris			= (CDB::TRI*)(verts+H.vertcount);
+	Static.set_version(F->get_age());
+	R_ASSERT(CFORM_CURRENT_VERSION == H.version);
+	BuildLevelModel(Static, verts, tris, H, build_callback, serialize_callback, deserialize_callback);
+	m_BoundingVolume.set(H.aabb);
+	g_SpatialSpace->initialize(m_BoundingVolume);
+	g_SpatialSpacePhysic->initialize(m_BoundingVolume);
+	FS.r_close					(F);
+}
+
+void CObjectSpace::Create(Fvector* verts, CDB::TRI* tris, const hdrCFORM& H,
+	CDB::build_callback build_callback,
+	CDB::serialize_callback serialize_callback,
+	CDB::deserialize_callback deserialize_callback)
+{
+	ZoneScoped;
+
+	R_ASSERT							(CFORM_CURRENT_VERSION==H.version);
+
+	// The editor supplies native TRI in memory. Never reuse or overwrite a level's disk cache.
+	if (!serialize_callback && !deserialize_callback && strstr(Core.Params, "-sdk"))
+		Static.build(verts, H.vertcount, tris, H.facecount, build_callback, nullptr, false);
+	else
+		BuildLevelModel(Static, verts, tris, H, build_callback, serialize_callback, deserialize_callback);
 
 	m_BoundingVolume.set				(H.aabb);
 	g_SpatialSpace->initialize			(m_BoundingVolume);

@@ -6,6 +6,10 @@ extern string_unordered_map<std::string, ref_shader> g_UIShadersCache;
 
 class dxUIRender : public IUIRender
 {
+#ifdef USE_DX11
+    bool SDKScreenShader = false;
+    bool SDKProjectPoints = false;
+#endif
 public:
 	dxUIRender() : PrimitiveType(ptNone), m_PointType(pttNone) {;}
 	

@@ -43,6 +43,7 @@ public:
 	xr_vector<sLevelInfo>	Levels;
 	u32						Level_Current;
 	void					Level_Scan			();
+	bool                    BeginSDKLevelPlay(LPCSTR Library, bool StandaloneGraph);
 	int						Level_ID			(LPCSTR name, LPCSTR ver, bool bSet);
 	void					Level_Set			(u32 ID);
 	void					LoadAllArchives		();

@@ -2,7 +2,14 @@
 #define STDAFX_3DA
 #pragma once
 
-#ifdef _EDITOR
+#if defined(XR_SDK_THUMBNAILS)
+    #include "../xrCore/xrCore.h"
+    #define ENGINE_API
+#elif defined(XR_SDK_MOTION)
+	#include "../Editors/xrECore/Engine/EditorMotion.h"
+#elif defined(XR_SDK_LIGHT_ANIM)
+	#include "../Editors/xrECore/Editor/UIEditLightAnim.h"
+#elif defined(_EDITOR)
 	#include "..\editors\ECore\stdafx.h"
 #else
 

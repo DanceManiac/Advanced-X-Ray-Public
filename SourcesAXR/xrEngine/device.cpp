@@ -1,4 +1,5 @@
 ﻿#include "stdafx.h"
+#include "SDKMode.h"
 #include "../xrCDB/frustum.h"
 
 #pragma warning(disable:4995)
@@ -16,6 +17,41 @@
 #include "x_ray.h"
 #include "render.h"
 #include "IGame_Level.h"
+
+// The optional SDK runs in the same DX11 frame as AXR. No SDK import library
+// or editor DLL is needed by a normal game installation.
+static bool (*EditorFrame)() = nullptr;
+
+template <typename TLoop>
+static void RunEditorLoop(TLoop Loop)
+{
+	string_path Project;
+	if (!SDKArgument(L"-sdk_project", Project, sizeof(Project)))
+		xr_strcpy(Project, Core.WorkingPath);
+	string_path ModulePath;
+	strconcat(sizeof(ModulePath), ModulePath, Core.ApplicationPath, "UnifiedEditor.dll");
+	HMODULE Module = LoadLibraryExA(ModulePath, nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
+	if (!Module)
+	{
+		Msg("! Cannot load %s (error %lu)", ModulePath, GetLastError());
+		return;
+	}
+
+	auto Initialize = reinterpret_cast<bool (*)(LPCSTR)>(GetProcAddress(Module, "InitializeUnifiedEditor"));
+	auto Frame = reinterpret_cast<bool (*)()>(GetProcAddress(Module, "FrameUnifiedEditor"));
+	auto Destroy = reinterpret_cast<void (*)()>(GetProcAddress(Module, "DestroyUnifiedEditor"));
+	if (Initialize && Frame && Destroy && Initialize(Project))
+	{
+		Msg("* UnifiedEditor DX11 initialized, project %s", Project);
+		EditorFrame = Frame;
+		Loop();
+		EditorFrame = nullptr;
+		Destroy();
+	}
+	else
+		Msg("! UnifiedEditor initialization failed, project %s", Project);
+	FreeLibrary(Module);
+}
 
 // must be defined before include of FS_impl.h
 #define INCLUDE_FROM_ENGINE
@@ -122,6 +158,8 @@ void CRenderDevice::End		(void)
 			Memory.mem_compact								();
 			Msg												("* MEMORY USAGE: %d K",Memory.mem_usage()/1024);
 			Msg												("* End of synchronization A[%d] R[%d]",b_is_Active, b_is_Ready);
+			if (g_pGameLevel)
+				FlushLog();
 
 #ifdef FIND_CHUNK_BENCHMARK_ENABLE
 			g_find_chunk_counter.flush();
@@ -148,7 +186,7 @@ void CRenderDevice::End		(void)
 		g_SASH.DisplayFrame(Device.fTimeGlobal);
 
 	extern BOOL g_appLoaded;
-	if (g_appLoaded)
+	if (g_appLoaded && (!EditorFrame || g_pGameLevel))
 	{
 		ImGui::Render();
 		if(g_current_renderer == 4)
@@ -449,12 +487,19 @@ void CRenderDevice::on_idle		()
 			{
 				{
 					ZoneScopedN("Render process");
-					seqRender.Process(rp_Render);
+					if (EditorFrame && !g_pGameLevel)
+					{
+						m_pRender->ClearTarget();
+						if (!EditorFrame())
+							PostQuitMessage(0);
+					}
+					else
+						seqRender.Process(rp_Render);
 				}
 
 				CalcFrameStats();
 
-				if ((psDeviceFlags.test(rsCameraPos) || psDeviceFlags.test(rsStatistic) || Statistic->errors.size()) && (Render->currentViewPort == MAIN_VIEWPORT || debugSecondVP))
+				if (!EditorFrame && (psDeviceFlags.test(rsCameraPos) || psDeviceFlags.test(rsStatistic) || Statistic->errors.size()) && (Render->currentViewPort == MAIN_VIEWPORT || debugSecondVP))
 					Statistic->Show();
 				// TEST!!!
 				//Statistic->RenderTOTAL_Real.End ();
@@ -568,7 +613,10 @@ void CRenderDevice::Run			()
 	//CHK_DX(HW.pDevice->Clear(0,0,D3DCLEAR_TARGET,D3DCOLOR_XRGB(0,0,0),1,0));
 	m_pRender->ClearTarget		();
 
-	message_loop				();
+	if (IsSDKMode())
+		RunEditorLoop([this]() { message_loop(); });
+	else
+		message_loop();
 
 	seqAppEnd.Process		(rp_AppEnd);
 
@@ -734,12 +782,14 @@ void CRenderDevice::OnWM_Activate(WPARAM wParam, LPARAM lParam)
 #	ifdef INGAME_EDITOR
 			if (!editor())
 #	endif // #ifdef INGAME_EDITOR
-			ShowCursor				(FALSE);
+			if (!IsSDKMode())
+				ShowCursor(FALSE);
 		}else	
 		{
 			app_inactive_time_start	= TimerMM.GetElapsed_ms();
 			Device.seqAppDeactivate.Process(rp_AppDeactivate);
-			ShowCursor				(TRUE);
+			if (!IsSDKMode())
+				ShowCursor(TRUE);
 		}
 	}
 }

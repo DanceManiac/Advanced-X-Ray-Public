@@ -1,4 +1,5 @@
 ﻿#include "stdafx.h"
+#include "SDKScene.h"
 #include "r4_rendertarget.h"
 #include "../../xrEngine/xr_efflensflare.h"
 
@@ -9,6 +10,8 @@ extern u32 reset_frame;
 
 BOOL RayPick_LF(const Fvector& s, const Fvector& d, float& range, collide::rq_target tgt)
 {
+    if (SDKSceneActive())
+        return PickSDKScene(s, d, range, nullptr);
     BOOL bRes = TRUE;
     collide::rq_result RQ;
     CObject* E = g_pGameLevel->CurrentViewEntity();

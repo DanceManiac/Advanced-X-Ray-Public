@@ -18,6 +18,7 @@ public:
 private:
 	// Visualization	(rain)
 	ref_shader						SH_Rain;
+	ref_shader                      SH_EditorRain;
 	ref_geom						hGeom_Rain;
 
 	// Visualization	(drops)

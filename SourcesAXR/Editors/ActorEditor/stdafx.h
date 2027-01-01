@@ -1,0 +1,14 @@
+#pragma once
+#include "UI_ActorMain.h"
+#include "UI_ActorTools.h"
+#include "../xrECore/Editor/UIRenderForm.h"
+#include "../../xrEngine/device.h"
+#include "../../xrEngine/defines.h"
+#include "../xrECore/Editor/EditorTexture.h"
+#include <shellapi.h>
+#include "UITopBarForm.h"
+#include "UIMainMenuForm.h"
+#include "UILeftBarForm.h"
+#include "UIKeyForm.h"
+#include "UIBoneForm.h"
+#include "UIMainForm.h"

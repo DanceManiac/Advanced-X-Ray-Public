@@ -70,6 +70,7 @@ protected:
 #endif
 
 public:
+	bool CanSpawnForSDK(const CLASS_ID& Clsid) const;
 										CObjectFactory					();
 	virtual								~CObjectFactory					();
 			void						init							();

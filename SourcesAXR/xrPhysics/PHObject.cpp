@@ -2,6 +2,9 @@
 #include "Physics.h"
 #include "PHObject.h"
 #include "PHWorld.h"
+
+// Mixed x64 also needs an out-of-line instance for the implicit conversion in Deactivate.
+template CPHItemList<CPHUpdateObject>::iterator::iterator(CPHUpdateObject*);
 #include "PHMoveStorage.h"
 #include "dRayMotions.h"
 #include "PHCollideValidator.h"

@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "SDKMode.h"
 #include "resource.h"
 
 #ifdef INGAME_EDITOR
@@ -66,9 +67,10 @@ void CRenderDevice::Initialize()
 		screen_settings.dmBitsPerPel = 32;
 		screen_settings.dmFields = DM_BITSPERPEL | DM_PELSWIDTH | DM_PELSHEIGHT;
 
-		ChangeDisplaySettings(&screen_settings, CDS_FULLSCREEN);
+		if (!IsSDKMode())
+			ChangeDisplaySettings(&screen_settings, CDS_FULLSCREEN);
 
-		m_hWnd = CreateWindowExA(WS_EX_TOPMOST, wndclass, wndclass, m_dwWindowStyle, 0, 0, screen_width, screen_height, 0L, 0, hInstance, 0L);
+		m_hWnd = CreateWindowExA(IsSDKMode() ? 0 : WS_EX_TOPMOST, wndclass, wndclass, m_dwWindowStyle, 0, 0, screen_width, screen_height, 0L, 0, hInstance, 0L);
 
 		TracySetProgramName("Advanced X-Ray Engine");
 }

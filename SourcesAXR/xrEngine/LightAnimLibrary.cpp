@@ -13,7 +13,9 @@
 #define CHUNK_ITEM_KEYS		0x0002
 //---------------------------------------------------------------------------
 
+#ifndef XR_SDK_LIGHT_ANIM
 ELightAnimLibrary LALib;
+#endif
 
 CLAItem::CLAItem()
 {
@@ -149,18 +151,18 @@ u32 CLAItem::CalculateBGR(float T, int& frame)
 
 int CLAItem::PrevKeyFrame(int frame)
 {
-    KeyPairIt A=Keys.lower_bound(frame);
-    if (A!=Keys.end()){
-    	KeyPairIt B=A; B--;
-        if (B!=Keys.end()) return B->first;
-        return A->first;
-    }else{
-    	return Keys.rbegin()->first;
-    }
+    if (Keys.empty())
+        return 0;
+    KeyPairIt It = Keys.lower_bound(frame);
+    if (It != Keys.begin())
+        --It;
+    return It->first;
 }
 
 int CLAItem::NextKeyFrame(int frame)
 {
+    if (Keys.empty())
+        return 0;
     KeyPairIt A=Keys.upper_bound(frame);
     if (A!=Keys.end()){
         return A->first;
@@ -180,6 +182,7 @@ ELightAnimLibrary::~ELightAnimLibrary()
 {
 }
 
+#ifndef XR_SDK_LIGHT_ANIM
 void ELightAnimLibrary::OnCreate()
 {
 	Load();
@@ -190,6 +193,7 @@ void ELightAnimLibrary::OnDestroy()
 	Unload();
 }
 
+#endif
 void ELightAnimLibrary::Unload()
 {
     ZoneScoped;
@@ -199,6 +203,13 @@ void ELightAnimLibrary::Unload()
     Items.clear();
 }
 
+#ifdef XR_SDK_LIGHT_ANIM
+bool UIEditLightAnim::ReadHistory(IReader& Stream)
+{
+    ELightAnimLibrary Incoming;
+    auto& Items = Incoming.Items;
+    IReader* fs = &Stream;
+#else
 __declspec(dllexport) void ELightAnimLibrary::Load()
 {
     ZoneScoped;
@@ -206,11 +217,16 @@ __declspec(dllexport) void ELightAnimLibrary::Load()
 	string_path fn;
     FS.update_path(fn,_game_data_,"lanims.xr");
 	IReader* fs=FS.r_open(fn);
+#endif
     if (fs){
     	u16 version	= 0;
     	if (fs->find_chunk(CHUNK_VERSION)){
         	version	= fs->r_u16();
         }
+#ifdef XR_SDK_LIGHT_ANIM
+        if (version > LANIM_VERSION)
+            return false;
+#endif
         IReader* OBJ = fs->open_chunk(CHUNK_ITEM_LIST);
         if (OBJ){
 	        IReader* O   = OBJ->open_chunk(0);
@@ -228,15 +244,34 @@ __declspec(dllexport) void ELightAnimLibrary::Load()
 	        OBJ->close();
         }
 
+#ifndef XR_SDK_LIGHT_ANIM
 		FS.r_close(fs);
+#endif
     }
+#ifdef XR_SDK_LIGHT_ANIM
+    bool Valid = !Items.empty();
+    for (auto Item : Items)
+        if (Item->iFrameCount <= 0 || !_valid(Item->fFPS) || Item->fFPS <= 0 ||
+            Item->FirstKeyFrame() > 0 || Item->Keys.empty() || Item->LastKeyFrame() > Item->iFrameCount)
+            Valid = false;
+    if (Valid)
+        Library.Items.swap(Items);
+    Incoming.Unload();
+    return Valid;
+#endif
 }
 
+#ifdef XR_SDK_LIGHT_ANIM
+void UIEditLightAnim::WriteHistory(CMemoryWriter& F)
+{
+    auto& Items = Library.Items;
+#else
 void ELightAnimLibrary::Save()
 {
     ZoneScoped;
 
 	CMemoryWriter F;
+#endif
     F.open_chunk	(CHUNK_VERSION);
     F.w_u16			(LANIM_VERSION);
 	F.close_chunk	();
@@ -249,6 +284,9 @@ void ELightAnimLibrary::Save()
     }
 	F.close_chunk	();
 
+#ifdef XR_SDK_LIGHT_ANIM
+}
+#else
 	string_path		fn;
     FS.update_path	(fn,_game_data_,"lanims.xr");
 
@@ -262,6 +300,7 @@ void ELightAnimLibrary::Reload()
 	Load();
 }
 
+#endif
 LAItemIt ELightAnimLibrary::FindItemI(LPCSTR name)
 {
 	if (name&&name[0])

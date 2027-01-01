@@ -6,6 +6,8 @@
 //	AlexMX		- Alexander Maksimchuk
 //-----------------------------------------------------------------------------
 #include "stdafx.h"
+#include "SDKMode.h"
+#include "SDKPlayPaths.h"
 #include "igame_level.h"
 #include "igame_persistent.h"
 #include "ILoadingScreen.h"
@@ -262,7 +264,7 @@ void InitConsole	()
 
 void InitInput		()
 {
-	BOOL bCaptureInput			= !strstr(Core.Params,"-i");
+	BOOL bCaptureInput			= !IsSDKMode() && !strstr(Core.Params,"-i");
 
 	pInput						= xr_new<CInput>		(bCaptureInput);
 }
@@ -301,7 +303,8 @@ void destroyConsole	()
 {
 	ZoneScoped;
 
-	Console->Execute			("cfg_save");
+	if (!IsSDKMode())
+		Console->Execute			("cfg_save");
 	Console->Destroy			();
 	xr_delete					(Console);
 }
@@ -333,16 +336,21 @@ void Startup()
 {
 	InitSound1		();
 	execUserScript	();
+	if (IsSDKMode())
+	{
+		Console->Execute("renderer renderer_r4");
+		psDeviceFlags.set(rsFullscreen, FALSE);
+	}
 	InitSound2		();
 
 	// ...command line for auto start
 	{
 		LPCSTR	pStartup			= strstr				(Core.Params,"-start ");
-		if (pStartup)				Console->Execute		(pStartup+1);
+		if (pStartup && !IsSDKMode())	Console->Execute		(pStartup+1);
 	}
 	{
 		LPCSTR	pStartup			= strstr				(Core.Params,"-load ");
-		if (pStartup)				Console->Execute		(pStartup+1);
+		if (pStartup && !IsSDKMode())	Console->Execute		(pStartup+1);
 	}
 
 	// Initialize APP
@@ -802,19 +810,14 @@ int APIENTRY WinMain_impl(HINSTANCE hInstance,
 
 	// Check for another instance
 #ifdef NO_MULTI_INSTANCES
-	#define STALKER_PRESENCE_MUTEX "Local\\STALKER-COP"
-	
-	HANDLE hCheckPresenceMutex = INVALID_HANDLE_VALUE;
-	hCheckPresenceMutex = OpenMutex( READ_CONTROL , FALSE ,  STALKER_PRESENCE_MUTEX );
-	if ( hCheckPresenceMutex == nullptr ) {
-		// New mutex
-		hCheckPresenceMutex = CreateMutex( nullptr , FALSE , STALKER_PRESENCE_MUTEX );
-		if ( hCheckPresenceMutex == nullptr )
-			// Shit happens
-			return 2;
-	} else {
-		// Already running
-		CloseHandle( hCheckPresenceMutex );
+	// A single editor may launch one independent game for Play.
+	LPCSTR PresenceName = IsSDKMode() ? "Local\\AXR-UnifiedEditor" : "Local\\STALKER-COP";
+	HANDLE hCheckPresenceMutex = CreateMutex(nullptr, FALSE, PresenceName);
+	if (!hCheckPresenceMutex)
+		return 2;
+	if (GetLastError() == ERROR_ALREADY_EXISTS)
+	{
+		CloseHandle(hCheckPresenceMutex);
 		return 1;
 	}
 #endif
@@ -844,6 +847,16 @@ int APIENTRY WinMain_impl(HINSTANCE hInstance,
 	compute_build_id			();
 	Core._initialize			("xray",NULL, TRUE, fsgame[0] ? fsgame : NULL);
 	InitSettings				();
+
+	string_path PlayDirectory;
+	if (!IsSDKMode() && SDKArgument(L"-sdk_play", PlayDirectory, sizeof(PlayDirectory)) &&
+		!MountSDKPlayData(PlayDirectory, ShadowOfChernobylMode))
+	{
+		Msg("! Cannot mount compiled SDK level and spawn");
+		destroySettings();
+		Core._destroy();
+		return 1;
+	}
 
 	// Adjust player & computer name for Asian
 	if ( pSettings->line_exist( "string_table" , "no_native_input" ) ) {
@@ -906,7 +919,9 @@ int APIENTRY WinMain_impl(HINSTANCE hInstance,
 				return 0;
 		};
 
-		if(strstr(Core.Params,"-r2a"))	
+		if (IsSDKMode())
+			Console->Execute("renderer renderer_r4");
+		else if(strstr(Core.Params,"-r2a"))
 			Console->Execute			("renderer renderer_r2a");
 		else
 		if(strstr(Core.Params,"-r2"))	
@@ -1055,7 +1070,8 @@ CApplication::CApplication()
 	// Register us
 	Device.seqFrame.Add			(this, REG_PRIORITY_HIGH+1000);
 	
-	if (psDeviceFlags.test(mtSound))	Device.seqFrameMT.Add		(&SoundProcessor);
+	// Editor panels and the weather preview edit active sound sources during the UI frame.
+	if (!IsSDKMode() && psDeviceFlags.test(mtSound))	Device.seqFrameMT.Add		(&SoundProcessor);
 	else								Device.seqFrame.Add			(&SoundProcessor);
 
 	Console->Show				( );
@@ -1086,6 +1102,8 @@ CApplication::~CApplication()
 }
 
 extern CRenderDevice Device;
+
+static void RestoreSDKPlayPaths();
 
 void CApplication::OnEvent(EVENT E, u64 P1, u64 P2)
 {
@@ -1136,7 +1154,7 @@ void CApplication::OnEvent(EVENT E, u64 P1, u64 P2)
 			DEL_INSTANCE			(g_pGameLevel);
 			Console->Show			();
 			
-			if( (FALSE == Engine.Event.Peek("KERNEL:quit")) &&(FALSE == Engine.Event.Peek("KERNEL:start")) )
+			if (!IsSDKMode() && (FALSE == Engine.Event.Peek("KERNEL:quit")) && (FALSE == Engine.Event.Peek("KERNEL:start")))
 			{
 				Console->Execute("main_menu off");
 				Console->Execute("main_menu on");
@@ -1144,6 +1162,12 @@ void CApplication::OnEvent(EVENT E, u64 P1, u64 P2)
 		}
 		R_ASSERT			(0!=g_pGamePersistent);
 		g_pGamePersistent->Disconnect();
+		if (IsSDKMode())
+		{
+			RestoreSDKPlayPaths();
+			Level_Scan();
+			Console->Hide();
+		}
 	}
 	else if (E == eConsole)
 	{
@@ -1309,6 +1333,49 @@ void CApplication::Level_Append		(LPCSTR folder)
 	}
 }
 
+// Editor Play temporarily mounts its compiled level. Keep the original roots and
+// suffixes so Level_Set can select installed levels again after a disconnect.
+static const char* const SDKPlayAliases[] = { "$game_levels$", "$level$", "$game_spawn$", "$sdk_play_graph$" };
+static struct
+{
+	xr_string Root, Add;
+} SDKPreviousPaths[4];
+static bool SDKLevelMounted = false;
+
+bool CApplication::BeginSDKLevelPlay(LPCSTR Library, bool StandaloneGraph)
+{
+	if (!IsSDKMode() || SDKLevelMounted || g_pGameLevel)
+		return false;
+	for (size_t I = 0; I < std::size(SDKPlayAliases); ++I)
+	{
+		auto Entry = FS.get_path(FS.path_exist(SDKPlayAliases[I]) ? SDKPlayAliases[I] : "$game_data$");
+		SDKPreviousPaths[I].Root = Entry->m_Root;
+		SDKPreviousPaths[I].Add = Entry->m_Add ? Entry->m_Add : "";
+	}
+	if (!MountSDKPlayData(Library, StandaloneGraph))
+		return false;
+	SDKLevelMounted = true;
+	Level_Scan();
+	Console->Execute("start server(editor/single/alife/new) client(localhost)");
+	return true;
+}
+
+static void RestoreSDKPlayPaths()
+{
+	if (!SDKLevelMounted)
+		return;
+	for (size_t I = 0; I < std::size(SDKPlayAliases); ++I)
+	{
+		if (!FS.path_exist(SDKPlayAliases[I]))
+			continue;
+		auto Entry = FS.get_path(SDKPlayAliases[I]);
+		Entry->_set("");
+		Entry->_set_root(SDKPreviousPaths[I].Root.c_str());
+		Entry->_set(SDKPreviousPaths[I].Add.c_str());
+	}
+	SDKLevelMounted = false;
+}
+
 void CApplication::Level_Scan()
 {
 	for (u32 i=0; i<Levels.size(); i++)
@@ -1320,6 +1387,11 @@ void CApplication::Level_Scan()
 
 
 	xr_vector<char*>* folder			= FS.file_list_open		("$game_levels$",FS_ListFolders|FS_RootOnly);
+	if (!folder)
+	{
+		Msg("! No indexed levels under %s", FS.get_path("$game_levels$")->m_Path);
+		return;
+	}
 //.	R_ASSERT							(folder&&folder->size());
 	
 	for (u32 i=0; i<folder->size(); ++i)	

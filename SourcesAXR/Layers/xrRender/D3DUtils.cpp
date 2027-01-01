@@ -12,6 +12,12 @@
 #include "du_cylinder.h"
 
 #include "dxRenderDeviceRender.h"
+#if RENDER == R_R4
+#include "../xrRenderPC_R4/SDKScene.h"
+#endif
+#ifdef USE_DX11
+#include "../xrRenderDX10/dx10BufferUtils.h"
+#endif
 
 #pragma warning(push)
 #pragma warning(disable:4995)
@@ -35,7 +41,28 @@ static Fvector boxvert[boxvertcount];
 #	define DU_DRAW_SH_C(a,c){dxRenderDeviceRender::Instance().SetShader(a);dxRenderDeviceRender::Instance().SetRS(D3DRS_TEXTUREFACTOR,c);}
 #	define DU_DRAW_SH(a){dxRenderDeviceRender::Instance().SetShader(a);dxRenderDeviceRender::Instance().SetRS(D3DRS_TEXTUREFACTOR,0xFFFFFFFF);}
 #else
+#ifdef USE_DX11
+static void SetPrimitiveState(D3DRENDERSTATETYPE State, u32 Value)
+{
+    switch (State)
+    {
+    case D3DRS_TEXTUREFACTOR:
+        RCache.set_c("tfactor", color_get_R(Value) / 255.f, color_get_G(Value) / 255.f,
+            color_get_B(Value) / 255.f, color_get_A(Value) / 255.f);
+        break;
+    case D3DRS_CULLMODE: RCache.set_CullMode(Value); break;
+    case D3DRS_FILLMODE: RCache.set_FillMode(Value); break;
+    case D3DRS_SHADEMODE:
+        // The DX11 wire and selection shaders interpolate vertex colors.
+        VERIFY(Value == D3DSHADE_GOURAUD);
+        break;
+    default: NODEFAULT;
+    }
+}
+#   define DU_DRAW_RS SetPrimitiveState
+#else
 #	define DU_DRAW_RS	RCache.dbg_SetRS
+#endif
 #	define DU_DRAW_SH_C(sh,c){RCache.set_Shader(sh);	RCache.set_c	("tfactor",float(color_get_R(c))/255.f,float(color_get_G(c))/255.f,float(color_get_B(c))/255.f,float(color_get_A(c))/255.f);}
 #	define DU_DRAW_SH(sh){RCache.set_Shader(sh);		RCache.set_c	("tfactor",1,1,1,1);}
 #endif
@@ -98,8 +125,29 @@ u32 m_ColorSafeRect = 0xffB040B0;
 void SPrimitiveBuffer::CreateFromData(D3DPRIMITIVETYPE _pt, u32 _p_cnt, u32 FVF, LPVOID vertices, u32 _v_cnt, u16* indices, u32 _i_cnt)
 {
 #ifdef USE_DX11
-//	TODO: DX10: Implement SPrimitiveBuffer::CreateFromData for DX10
-//	VERIFY(!"SPrimitiveBuffer::CreateFromData not implemented for dx10");
+	VERIFY(FVF == FVF::F_L);
+	p_type = _pt;
+	p_cnt = _p_cnt;
+	v_cnt = _v_cnt;
+	i_cnt = _i_cnt;
+	FLvertexVec Vertices(v_cnt);
+	const Fvector* Positions = static_cast<const Fvector*>(vertices);
+	for (u32 Index = 0; Index < v_cnt; ++Index)
+		Vertices[Index].set(Positions[Index], 0xffffffff);
+
+	ID3DVertexBuffer* VB = nullptr;
+	ID3DIndexBuffer* IB = nullptr;
+	R_CHK(dx10BufferUtils::CreateVertexBuffer(&VB, Vertices.data(), v_cnt * sizeof(FVF::L)));
+	HW.stats_manager.increment_stats_vb(VB);
+	if (i_cnt)
+	{
+		R_CHK(dx10BufferUtils::CreateIndexBuffer(&IB, indices, i_cnt * sizeof(u16)));
+		HW.stats_manager.increment_stats_ib(IB);
+		OnRender.bind(this, &SPrimitiveBuffer::RenderDIP);
+	}
+	else
+		OnRender.bind(this, &SPrimitiveBuffer::RenderDP);
+	pGeom.create(FVF, VB, IB);
 #else	//	USE_DX11
 	ID3DVertexBuffer*	pVB=0;
 	ID3DIndexBuffer*	pIB=0;
@@ -185,8 +233,18 @@ void CDrawUtilities::UpdateGrid(int number_of_cell, float square_size, int subdi
 	}
 }
 
+#ifdef USE_DX11
+static ref_shader ScreenPrimitiveShader;
+#define DU_SCREEN_WIRE ScreenPrimitiveShader
+#else
+#define DU_SCREEN_WIRE dxRenderDeviceRender::Instance().m_WireShader
+#endif
+
 void CDrawUtilities::OnDeviceCreate()
 {
+#ifdef USE_DX11
+    ScreenPrimitiveShader.create("hud\\crosshair");
+#endif
 	Device.seqRender.Add			(this,REG_PRIORITY_LOW-1000);
 
 	m_SolidBox.CreateFromData		(D3DPT_TRIANGLELIST,DU_BOX_NUMFACES,		D3DFVF_XYZ|D3DFVF_DIFFUSE,du_box_vertices,			DU_BOX_NUMVERTEX,			du_box_faces,			DU_BOX_NUMFACES*3);
@@ -238,6 +296,9 @@ void CDrawUtilities::OnDeviceCreate()
 
 void CDrawUtilities::OnDeviceDestroy()
 {
+#ifdef USE_DX11
+    ScreenPrimitiveShader.destroy();
+#endif
 	Device.seqRender.Remove		(this);
 	xr_delete					(m_Font);
     m_SolidBox.Destroy			();
@@ -439,7 +500,7 @@ static const WORD IT[24]={2,4,0, 4,3,0, 3,5,0, 5,2,0, 4,2,1, 2,5,1, 5,3,1, 3,4,1
     StreamI->Unlock(24);
 
 	// and Render it as triangle list
-	DU_DRAW_DIP		(D3DPT_TRIANGLELIST,vs_L,vBase,0,6, iBase,12);
+	DU_DRAW_DIP		(D3DPT_TRIANGLELIST,vs_L,vBase,0,6, iBase,_countof(IT)/3);
 
     // draw lines
 	pv	 			= (FVF::L*)Stream->Lock(6,vs_L->vb_stride,vBase);
@@ -455,7 +516,7 @@ static const WORD IT[24]={2,4,0, 4,3,0, 3,5,0, 5,2,0, 4,2,1, 2,5,1, 5,3,1, 3,4,1
     for (k=0; k<24; k++,i++) *i=IL[k];
     StreamI->Unlock	(24);
 
-	DU_DRAW_DIP		(D3DPT_LINELIST,vs_L,vBase,0,6, iBase,12);
+	DU_DRAW_DIP		(D3DPT_LINELIST,vs_L,vBase,0,6, iBase,_countof(IL)/2);
 }
 //------------------------------------------------------------------------------
 
@@ -592,6 +653,9 @@ void CDrawUtilities::dbgDrawPlacement(const Fvector& p, int sz, u32 clr, LPCSTR 
 	Stream->Unlock(5,vs_TL->vb_stride);
 
 	// Render it as line strip
+#ifdef USE_DX11
+    DU_DRAW_SH(ScreenPrimitiveShader);
+#endif
     DU_DRAW_DP		(D3DPT_LINESTRIP,vs_TL,vBase,4);
     if (caption){
 	    m_Font->SetColor(clr_font);
@@ -655,6 +719,10 @@ void CDrawUtilities::DrawSelectionBox(const Fvector& C, const Fvector& S, u32* c
 
 	// and Render it as triangle list
 	DU_DRAW_RS	(D3DRS_FILLMODE,D3DFILL_SOLID);
+#if RENDER == R_R4
+    if (SDKViewportActive())
+        DU_DRAW_SH(dxRenderDeviceRender::Instance().m_WireShader);
+#endif
     DU_DRAW_DP	(D3DPT_LINELIST,vs_L,vBase,boxvertcount/2);
     DU_DRAW_RS	(D3DRS_FILLMODE,FILL_MODE);
 }
@@ -966,6 +1034,13 @@ void CDrawUtilities::DrawRectangle(const Fvector& o, const Fvector& u, const Fve
 
 void CDrawUtilities::DrawCross(const Fvector& p, float szx1, float szy1, float szz1, float szx2, float szy2, float szz2, u32 clr, BOOL bRot45)
 {
+#if RENDER == R_R4
+    if (SDKViewportActive())
+    {
+        DU_DRAW_SH(dxRenderDeviceRender::Instance().m_WireShader);
+        RCache.set_c("tfactor", 1.f, 1.f, 1.f, 1.f);
+    }
+#endif
 	_VertexStream*	Stream	= &RCache.Vertex;
 	// actual rendering
 	u32			vBase;
@@ -1003,7 +1078,7 @@ void CDrawUtilities::DrawAxis(const Fmatrix& T)
     u32 	c[6];
 
     // colors
-    c[0]=c[2]=c[4]=0x00222222; c[1]=0x00FF0000; c[3]=0x0000FF00; c[5]=0x000000FF;
+    c[0]=c[2]=c[4]=0xFF222222; c[1]=0xFFFF0000; c[3]=0xFF00FF00; c[5]=0xFF0000FF;
 
     // position
   	p[0].mad(T.c,T.k,0.25f);
@@ -1028,7 +1103,7 @@ void CDrawUtilities::DrawAxis(const Fmatrix& T)
 	// unlock VB and Render it as triangle list
 	Stream->Unlock(6,vs_TL->vb_stride);
 	DU_DRAW_RS(D3DRS_SHADEMODE,D3DSHADE_GOURAUD);
-	DU_DRAW_SH(dxRenderDeviceRender::Instance().m_WireShader);
+	DU_DRAW_SH(DU_SCREEN_WIRE);
     DU_DRAW_DP(D3DPT_LINELIST,vs_TL,vBase,3);
 	DU_DRAW_RS(D3DRS_SHADEMODE,SHADE_MODE);
 
@@ -1072,7 +1147,7 @@ void CDrawUtilities::DrawObjectAxis(const Fmatrix& T, float sz, BOOL sel)
 
 	// Render it as line list
 	DU_DRAW_RS	(D3DRS_SHADEMODE,D3DSHADE_GOURAUD);
-	DU_DRAW_SH(dxRenderDeviceRender::Instance().m_WireShader);
+	DU_DRAW_SH(DU_SCREEN_WIRE);
     DU_DRAW_DP		(D3DPT_LINELIST,vs_TL,vBase,3);
 	DU_DRAW_RS	(D3DRS_SHADEMODE,SHADE_MODE);
 
@@ -1099,8 +1174,23 @@ void CDrawUtilities::DrawGrid()
     Fmatrix ddd;
     ddd.identity();
     RCache.set_xform_world(ddd);
+#ifdef USE_DX11
+	// R4's editor.vs uses tfactor. UpdateGrid already groups fine and
+	// major lines, so preserve both shades with two contiguous draws.
+	for (u32 First = 0; First < m_GridPoints.size();)
+	{
+		const u32 Color = m_GridPoints[First].color;
+		u32 End = First + 2;
+		while (End < m_GridPoints.size() && m_GridPoints[End].color == Color)
+			End += 2;
+		DU_DRAW_SH_C(dxRenderDeviceRender::Instance().m_WireShader, Color);
+		DU_DRAW_DP(D3DPT_LINELIST, vs_L, vBase + First, (End - First) / 2);
+		First = End;
+	}
+#else
 	DU_DRAW_SH(dxRenderDeviceRender::Instance().m_WireShader);
     DU_DRAW_DP(D3DPT_LINELIST,vs_L,vBase,m_GridPoints.size()/2);
+#endif
 }
 
 void CDrawUtilities::DrawSelectionRect(const Ivector2& m_SelStart, const Ivector2& m_SelEnd){
